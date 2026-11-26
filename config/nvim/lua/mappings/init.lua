@@ -1,8 +1,7 @@
 local map = vim.api.nvim_set_keymap
 local opts = { noremap = true, silent = true }
 
--- don't use <space> as leader key, because <space> is default as <Right> key.
-vim.g.mapleader = " " -- leader key
+-- leader 在 init.lua 最开头设置（必须在 lazy 加载插件之前），这里不再重复设置。
 
 --- basic keymap
 -- save

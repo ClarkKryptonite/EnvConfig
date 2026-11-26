@@ -1,4 +1,5 @@
-vim.g.barbar_auto_setup = false
+-- vim.g.barbar_auto_setup = false 已经移到 lazy spec 的 init 里：
+-- 在 init.lua 里设置太晚，barbar 的 plugin/barbar.lua 那时已经被 source 并 setup 过默认值了。
 require("barbar").setup({
 	animation = true,
 	icons = {

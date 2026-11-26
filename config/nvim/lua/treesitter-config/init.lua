@@ -11,43 +11,14 @@ require("nvim-treesitter").install({
 	"http",
 	"xml",
 	"graphql",
-    "toml"
+	"toml",
 })
--- require("nvim-treesitter.configs").setup({
--- 	-- A directory to install the parsers into.
--- 	-- If this is excluded or nil parsers are installed
--- 	-- to either the package dir, or the "site" dir.
--- 	-- If a custom path is used (not nil) it must be added to the runtimepath.
--- 	-- A list of parser names, or "all"
--- 	ensure_installed = {
--- 		"python",
--- 		"lua",
--- 		"java",
--- 		"kotlin",
--- 		"javascript",
--- 		"html",
--- 		"typescript",
--- 		"json",
--- 		"yaml",
--- 		"http",
--- 		"xml",
--- 		"graphql",
--- 	},
 
--- 	-- Install parsers synchronously (only applied to `ensure_installed`)
--- 	sync_install = false,
-
--- 	-- Automatically install missing parsers when entering buffer
--- 	auto_install = true,
-
--- 	highlight = {
--- 		-- `false` will disable the whole extension
--- 		enable = true,
-
--- 		-- Setting this to true will run `:h syntax` and tree-sitter at the same time.
--- 		-- Set this to `true` if you depend on 'syntax' being enabled (like for indentation).
--- 		-- Using this option may slow down your editor, and you may see some duplicate highlights.
--- 		-- Instead of true it can also be a list of languages
--- 		additional_vim_regex_highlighting = false,
--- 	},
--- })
+-- main 分支不再自动开启高亮（旧的 require("nvim-treesitter.configs").setup() 也已不存在），
+-- 需要自己调用 vim.treesitter.start()。
+-- 用 pcall：某个 parser 的 query 和 parser 版本不匹配时（例如 kotlin），不应该让 FileType 报错。
+vim.api.nvim_create_autocmd("FileType", {
+	callback = function(ev)
+		pcall(vim.treesitter.start, ev.buf)
+	end,
+})

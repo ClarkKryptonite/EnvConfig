@@ -1,15 +1,22 @@
 require("mason-lspconfig").setup({
-    ensure_installed = {
-        "lua_ls",
-        "bashls",
-        "emmet_ls",
-        "pyright",
-        "clangd",
-        "kotlin_language_server",
-        "jdtls",
-        "jsonls",
-        "tombi"
-    },
+	ensure_installed = {
+		"lua_ls",
+		"bashls",
+		"emmet_ls",
+		"pyright",
+		"clangd",
+		"kotlin_language_server",
+		"jdtls",
+		"jsonls",
+		"tombi",
+	},
+})
+
+-- 把 nvim-cmp 的 capabilities 传给所有 server（否则 cmp-nvim-lsp 等于没装）。
+-- 这里只覆盖 capabilities，on_attach 走下面的 LspAttach，避免覆盖各 server 自带的 on_attach
+-- （clangd、pyright 等在 nvim-lspconfig 里都有自己的 on_attach）。
+vim.lsp.config("*", {
+	capabilities = require("cmp_nvim_lsp").default_capabilities(),
 })
 
 -- Mappings.
@@ -20,42 +27,44 @@ vim.keymap.set("n", "[d", vim.diagnostic.goto_prev, opts)
 vim.keymap.set("n", "]d", vim.diagnostic.goto_next, opts)
 vim.keymap.set("n", "<leader>q", vim.diagnostic.setloclist, opts)
 
--- Use an on_attach function to only map the following keys
--- after the language server attaches to the current buffer
-local common_on_attach = function(client, bufnr)
-    -- auto formatting before save
-    if client.server_capabilities.documentFormattingProvider then
-        vim.cmd("autocmd BufWritePre <buffer> lua vim.lsp.buf.format()")
-    end
-    -- Enable completion triggered by <c-x><c-o>
-    vim.api.nvim_buf_set_option(bufnr, "omnifunc", "v:lua.vim.lsp.omnifunc")
+-- 只在 server attach 到 buffer 之后加键位。
+-- mason-lspconfig v2 已经没有 setup_handlers 了，服务由 vim.lsp.enable 自动启用，
+-- 所以用 LspAttach 而不是 on_attach 函数。
+vim.api.nvim_create_autocmd("LspAttach", {
+	group = vim.api.nvim_create_augroup("UserLspAttach", { clear = true }),
+	callback = function(ev)
+		local bufnr = ev.buf
+		local bufopts = { noremap = true, silent = true, buffer = bufnr }
 
-    -- Mappings.
-    -- See `:help vim.lsp.*` for documentation on any of the below functions
-    local bufopts = { noremap = true, silent = true, buffer = bufnr }
-    vim.keymap.set("n", "gD", vim.lsp.buf.declaration, bufopts)
-    vim.keymap.set("n", "gd", vim.lsp.buf.definition, bufopts)
-    vim.keymap.set("n", "K", vim.lsp.buf.hover, bufopts)
-    vim.keymap.set("n", "gi", vim.lsp.buf.implementation, bufopts)
-    vim.keymap.set("n", "<C-k>", vim.lsp.buf.signature_help, bufopts)
-    -- vim.keymap.set("n", "<leader>wa", vim.lsp.buf.add_workspace_folder, bufopts)
-    -- vim.keymap.set("n", "<leader>wr", vim.lsp.buf.remove_workspace_folder, bufopts)
-    -- vim.keymap.set("n", "<leader>wl", function()
-    --     print(vim.inspect(vim.lsp.buf.list_workspace_folders()))
-    -- end, bufopts)
-    vim.keymap.set("n", "<leader>D", vim.lsp.buf.type_definition, bufopts)
-    vim.keymap.set("n", "<leader>re", vim.lsp.buf.rename, bufopts)
-    vim.keymap.set("n", "<leader>ca", vim.lsp.buf.code_action, bufopts)
-    vim.keymap.set("n", "gr", vim.lsp.buf.references, bufopts)
-    vim.keymap.set("n", "<leader>rc", function()
-        vim.lsp.buf.format({ async = true })
-    end, bufopts)
-end
+		-- Enable completion triggered by <c-x><c-o>
+		vim.bo[bufnr].omnifunc = "v:lua.vim.lsp.omnifunc"
 
--- require("mason-lspconfig").setup_handlers({
---     function(server_name)
---         require("lspconfig")[server_name].setup({
---             on_attach = common_on_attach,
---         })
---     end,
--- })
+		-- Mappings.
+		-- See `:help vim.lsp.*` for documentation on any of the below functions
+		vim.keymap.set("n", "gD", vim.lsp.buf.declaration, bufopts)
+		vim.keymap.set("n", "gd", vim.lsp.buf.definition, bufopts)
+		vim.keymap.set("n", "K", vim.lsp.buf.hover, bufopts)
+		vim.keymap.set("n", "gi", vim.lsp.buf.implementation, bufopts)
+		vim.keymap.set("n", "<C-k>", vim.lsp.buf.signature_help, bufopts)
+		vim.keymap.set("n", "<leader>D", vim.lsp.buf.type_definition, bufopts)
+		vim.keymap.set("n", "<leader>re", vim.lsp.buf.rename, bufopts)
+		vim.keymap.set("n", "<leader>ca", vim.lsp.buf.code_action, bufopts)
+		vim.keymap.set("n", "gr", vim.lsp.buf.references, bufopts)
+		-- 格式化统一走 mappings 里全局的 <leader>rc（formatter.nvim 的 :FormatWrite），
+		-- 这里不再重复绑定，避免两处映射互相覆盖。
+		--
+		-- 如果想让 LSP 在保存时自动格式化，取消下面注释即可（注意它会和 autosave、
+		-- formatter.nvim 叠加，多个 server 都支持格式化时会依次执行）：
+		-- local client = vim.lsp.get_client_by_id(ev.data.client_id)
+		-- if client and client:supports_method("textDocument/formatting") then
+		-- 	local group = vim.api.nvim_create_augroup("UserLspFormatOnSave" .. bufnr, { clear = true })
+		-- 	vim.api.nvim_create_autocmd("BufWritePre", {
+		-- 		group = group,
+		-- 		buffer = bufnr,
+		-- 		callback = function()
+		-- 			vim.lsp.buf.format({ bufnr = bufnr, async = false })
+		-- 		end,
+		-- 	})
+		-- end
+	end,
+})

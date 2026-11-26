@@ -13,14 +13,20 @@ vim.opt.rtp:prepend(lazypath)
 
 return require("lazy").setup({
 	"EdenEast/nightfox.nvim",
-	"kyazdani42/nvim-tree.lua", -- file explorer
+	"nvim-tree/nvim-tree.lua", -- file explorer（旧组织名 kyazdani42 已迁移）
 	"rcarriga/nvim-notify",
 	-- a statusline sritten in lua
 	{
 		"nvim-lualine/lualine.nvim",
 		dependencies = { "nvim-tree/nvim-web-devicons" },
 	},
-	"romgrk/barbar.nvim", -- tabs for neovim
+	{
+		"romgrk/barbar.nvim", -- tabs for neovim
+		-- 必须在插件被 source 之前设置，否则 barbar 的 plugin/barbar.lua 已经用默认值 setup 过一次
+		init = function()
+			vim.g.barbar_auto_setup = false
+		end,
+	},
 	{
 		"nvim-treesitter/nvim-treesitter",
 		lazy = false,
@@ -38,8 +44,12 @@ return require("lazy").setup({
 		},
 	},
 	"windwp/nvim-autopairs",
-	"lewis6991/impatient.nvim", -- Speed up loading Lua modules in Neovim to improve startup time.
-	"Shatur/neovim-session-manager", -- Manage sessions like folders in VSCode
+	-- 注意：impatient.nvim 自 Neovim 0.9 起已不需要（README 明确写了用 vim.loader.enable()），
+	-- 已在 init.lua 里改用内置的 vim.loader。
+	{
+		"Shatur/neovim-session-manager", -- Manage sessions like folders in VSCode
+		dependencies = { "nvim-lua/plenary.nvim" }, -- session-manager 直接 require("plenary.path")
+	},
 
 	-- rest client, like postman, paw
 	{
@@ -53,11 +63,9 @@ return require("lazy").setup({
 	{
 		"rest-nvim/rest.nvim",
 		dependencies = {
+			-- http parser 已经在 treesitter-config 的 install 列表里，这里不用再塞 opts
+			-- （opts 是 spec 字段，写在 dependencies 列表里只会被 lazy 忽略）。
 			"nvim-treesitter/nvim-treesitter",
-			opts = function(_, opts)
-				opts.ensure_installed = opts.ensure_installed or {}
-				table.insert(opts.ensure_installed, "http")
-			end,
 			"j-hui/fidget.nvim",
 		},
 	}, -- rest client
