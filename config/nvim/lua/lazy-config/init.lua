@@ -15,6 +15,13 @@ return require("lazy").setup({
 	"EdenEast/nightfox.nvim",
 	"nvim-tree/nvim-tree.lua", -- file explorer（旧组织名 kyazdani42 已迁移）
 	"rcarriga/nvim-notify",
+	{
+		"nvim-tree/nvim-web-devicons",
+		-- JetBrains 的 JediTerm 不渲染平面 15 的图标码位，见 lua/devicons-config/init.lua
+		config = function()
+			require("devicons-config")
+		end,
+	},
 	-- a statusline sritten in lua
 	{
 		"nvim-lualine/lualine.nvim",
