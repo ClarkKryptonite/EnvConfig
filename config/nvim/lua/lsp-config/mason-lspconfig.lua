@@ -9,6 +9,9 @@ require("mason-lspconfig").setup({
 		"jdtls",
 		"jsonls",
 		"tombi",
+		"html",
+		"cssls",
+		"ts_ls",
 	},
 })
 
