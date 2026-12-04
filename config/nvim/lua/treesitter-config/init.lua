@@ -6,6 +6,7 @@ require("nvim-treesitter").install({
 	"javascript",
 	"html",
 	"typescript",
+	"tsx",
 	"json",
 	"yaml",
 	"http",

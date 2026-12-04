@@ -80,15 +80,13 @@ return require("lazy").setup({
 	-- managing & installing lsp servers, linter & formatters
 	{
 		"mason-org/mason-lspconfig.nvim", --> mason-lspconfig bridges mason.nvim with the lspconfig plugin - making it easier to use both plugins together.
-		opts = {},
+		-- 注意：不要在这里写 opts，否则 lazy 会先 setup 一次，lsp-config/mason-lspconfig.lua 里又 setup 一次。
 		dependencies = {
 			{ "mason-org/mason.nvim", opts = {} }, -- Companion plugin for lsp-config, allows us to seamlesly install language servers
 			"neovim/nvim-lspconfig", -- Collection of configurations for built-in LSP client
 		},
 	},
 
-	-- linters
-	"mfussenegger/nvim-lint",
 	-- formatters
 	"mhartington/formatter.nvim",
 
