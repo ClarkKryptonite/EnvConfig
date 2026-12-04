@@ -14,6 +14,23 @@
 // 相邻两个窗口之间来回跳（被聚焦的窗口总是排到最前）。
 const windowOrder = {}
 
+// 刚聚焦过的应用在 150ms 内一律算「在前台」。
+// 激活和 NSWorkspace 的前台通知都有几帧延迟，连按太快（~60ms）时 isActive 和
+// frontmost() 可能还停留在原来的应用上；这个短窗口兜住那几帧，避免第二次按被
+// 当成「还在后台」而重复聚焦。人不可能在 150ms 内切走再按回来，所以不会误判。
+const recentFocus = {}
+
+// 应用现在是不是前台。
+// 只看 isActive 不够：激活后 isActive / frontmost() 都要过几帧才更新，
+// 连按时第二次按会赶在更新之前，被误判成「还在后台」再聚焦一遍。
+// 所以再补两个判据：最近被我们聚焦过（150ms 内），以及 frontmost()。
+function isFront(app) {
+	if (app.isActive) return true
+	if (Date.now() - (recentFocus[app.bundleID] || 0) < 150) return true
+	const front = hs.application.frontmost()
+	return !!front && front.bundleID === app.bundleID
+}
+
 // 取应用的标准窗口（包含最小化窗口），顺序稳定
 function appWindows(app) {
 	const bundleID = app.bundleID
@@ -46,11 +63,16 @@ function appWindows(app) {
 // 聚焦某个窗口：还原最小化状态，再激活应用并聚焦
 // 注意：不要先 unhide 再 activate——隐藏应用刚取消隐藏时 macOS 会忽略紧随其后的
 // activate；hs2 的 activate(true) 本身就会取消隐藏
+// 不要用 HSWindow.focus()：它会在 300ms 后补一次 becomeMain 来防 macOS 抢回
+// 主窗口；如果应用在这之前被隐藏了，那次 becomeMain 会让 macOS 把整个应用
+// un-hide（「用了一下又冒出来，焦点还在别处」）。改成等价的立即操作——
+// activate + becomeMain + raise，没有延迟任务，隐藏就能立刻生效。
 function focusAppWindow(app, win) {
 	if (!win) return
 	if (win.isMinimized) win.unminimize()
 	app.activate(true)
-	win.focus()
+	win.becomeMain()
+	recentFocus[app.bundleID] = Date.now()
 	// 同一应用内切换窗口时，焦点设置有时不会改变叠放顺序，raise 兜底
 	win.raise()
 }
@@ -79,7 +101,9 @@ function toggle(bundleID) {
 	const windows = appWindows(app)
 
 	// 4. 在后台：聚焦；多窗口时回到上次聚焦的窗口（应用自身的 AX 焦点窗口）
-	if (!app.isActive) {
+	// 用 isFront 而不是 app.isActive：连按两次时第二次可能赶在 isActive 更新之前，
+	// 那样会被当成「还在后台」再聚焦一遍，等于按了没反应。
+	if (!isFront(app)) {
 		const target = (windows.length > 1 && app.focusedWindow) || app.mainWindow || windows[0]
 		if (target) {
 			focusAppWindow(app, target)
