@@ -12,6 +12,7 @@ vim.g.loaded_netrwPlugin = 1
 require("lazy-config")
 require("settings")
 require("mappings")
+require("telescope-config")
 require("colorschemes-config.nightfox")
 require("nvim-tree-config")
 require("lsp-config.mason")
