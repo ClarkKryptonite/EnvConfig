@@ -10,3 +10,12 @@
 -- 	ui = { keybinds = { prev = "H", next = "L" } },
 -- }
 vim.g.rest_nvim = {}
+
+-- rest.nvim 用 fidget 显示请求进度；不 setup 的话 fidget 不会初始化 UI。
+require("fidget").setup({})
+
+-- rest.nvim v3 没有默认 keymap，只提供 :Rest 子命令。
+local map = vim.keymap.set
+map("n", "<leader>rr", "<cmd>Rest run<cr>", { desc = "Rest: 运行当前请求" })
+map("n", "<leader>ro", "<cmd>Rest open<cr>", { desc = "Rest: 打开结果面板" })
+map("n", "<leader>rl", "<cmd>Rest last<cr>", { desc = "Rest: 重跑上一个请求" })
