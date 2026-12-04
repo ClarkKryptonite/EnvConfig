@@ -34,6 +34,30 @@ vim.lsp.config("*", {
 	capabilities = require("cmp_nvim_lsp").default_capabilities(),
 })
 
+-- 各 server 对 JDK 版本要求冲突，按 server 单独钉 JAVA_HOME（cmd_env 只作用于该子进程）：
+-- · jdtls（mason 里的 eclipse.jdt.ls 1.63.0 快照）的 bundle 要求 JavaSE 25，
+--   用 21 启动会找不到 org.eclipse.jdt.ls.core.id1，直接 exit 13；
+-- · kotlin-language-server 1.3.13 内置的 IntelliJ JavaVersion 解析器不认识 25.x，
+--   在 Java 25 下启动即 IllegalArgumentException、exit 1，必须用 <= 21。
+-- mise 安装目录下 temurin-21 / temurin-25 是符号链接，glob 第一个匹配即可。
+local function mise_java(pattern)
+	-- 注意别用 vim.fn.expand("~...*")：expand 会把通配符展开成换行拼接的字符串，
+	-- 再喂给 glob 反而匹配不到；直接拼 HOME 路径交给 glob。
+	return vim.fn.glob(vim.env.HOME .. "/.local/share/mise/installs/java/" .. pattern, false, true)[1]
+end
+
+vim.lsp.config("jdtls", {
+	cmd_env = { JAVA_HOME = mise_java("temurin-25*") },
+})
+
+vim.lsp.config("kotlin_language_server", {
+	cmd_env = { JAVA_HOME = mise_java("temurin-21*") },
+	-- 空表会被 Neovim 编码成 initializationOptions: []（JSON 数组），
+	-- KLS 用 Gson 按对象解析会抛 BEGIN_ARRAY。没有工程根目录（storagePath 为 nil）时
+	-- 必须显式给一个非空对象，否则 initialize 直接失败、客户端根本不会 attach。
+	init_options = { storagePath = vim.fn.stdpath("cache") .. "/kotlin-language-server" },
+})
+
 -- Mappings.
 -- See `:help vim.diagnostic.*` for documentation on any of the below functions
 local opts = { noremap = true, silent = true }
