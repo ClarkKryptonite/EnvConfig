@@ -1,147 +1,85 @@
 # nvim-configuration
 
-Neovim configuration
+基于 lazy.nvim + mason + nvim-treesitter 的个人 Neovim 配置。
 
-<!-- vim-markdown-toc Marked -->
+## 环境要求
 
-- [Preparation](#preparation)
-  - [Packer --- package manager](#packer-----package-manager)
-  - [nvim-tree plugin --- file manager](#nvim-tree-plugin-----file-manager)
-  - [barbar plugin --- toast hint](#barbar-plugin-----toast-hint)
-  - [telescope --- global search](#telescope-----global-search)
-- [LSP-config](#lsp-config)
-  - [~~nvim-lspconfig~~ --- use mason-lspconfig instead](#~~nvim-lspconfig~~-----use-mason-lspconfig-instead)
-  - [~~nvim-lsp-installer~~ --- use mason instead](#~~nvim-lsp-installer~~-----use-mason-instead)
-  - [null-ls](#null-ls)
-  - [mason-lspconfig --- lsp configuration](#mason-lspconfig-----lsp-configuration)
-- [Markdown](#markdown)
-  - [markdow-preview](#markdow-preview)
-- [Git](#git)
-  - [gitsingns --- show different label in vim](#gitsingns-----show-different-label-in-vim)
+- Neovim >= 0.11（配置使用 `vim.lsp.config` / `vim.lsp.enable`）
+- `git`、`make`（编译 telescope-fzf-native、LuaSnip jsregexp）
+- `node`（markdown-preview.nvim 构建）
+- `tree-sitter` CLI >= 0.25（nvim-treesitter main 分支编译 parser）
+- `luarocks`（luarocks.nvim 为 rest.nvim 安装 rocks）
+- `fd`、`ripgrep`（telescope 搜索）
+- Nerd Font（推荐 Hack Nerd Font Mono）
+- macOS 下 `clipboard=unnamedplus` 直接使用 pbcopy/pbpaste
 
-<!-- vim-markdown-toc -->
+## 安装
 
-## Preparation
-
-### Packer --- package manager
-
-1. On Path `~`, exec command `git clone --depth 1 https://github.com/wbthomason/packer.nvim\
-~/.local/share/nvim/site/pack/packer/start/packer.nvim` to install packer.nvim
-2. Go to vim to exec
-
-```shell
-:w
-:PackerSync
-:luafile %
+```sh
+git clone <this-repo> ~/.config/nvim
+nvim
 ```
 
-### nvim-tree plugin --- file manager
+首次启动会自动完成：
 
-ensure that you use nerd-font in terminal
+1. 下载并加载 lazy.nvim；
+2. 按 `lazy-lock.json`（已纳入版本控制）安装锁定版本的插件；
+3. mason-lspconfig 按 `ensure_installed` 自动安装 LSP server（headless 模式不会安装）；
+4. nvim-treesitter 安装 `lua/treesitter-config/init.lua` 里列出的 parser。
 
-1. install
-   `brew tap homebrew/cask-fonts`
-   `brew install --cask font-hack-nerd-font`
-2. iterm font
-   switch to 'Hack Nerd Font Mono'
+检查：`:Lazy`、`:Mason`、`:checkhealth`。
 
-### barbar plugin --- toast hint
+## 格式化
 
-If you use mac, <A-.> means <ESC-.>.
-And you shoud hold <ESC> key for a while.
+统一走 formatter.nvim，快捷键 `<leader>rc`（`:FormatWrite`），没有开启保存时自动格式化。
 
-### telescope --- global search
+| 文件类型 | 工具 |
+| --- | --- |
+| lua | stylua |
+| js/ts/jsx/tsx/vue/html/css/scss/less/json/jsonc/json5/yaml | prettier |
+| python | black |
+| c/cpp | clang-format |
+| java | google-java-format |
+| kotlin | ktlint |
+| sh | shfmt |
 
-ensure fd(replace find command) & ripgrep(replace grep command) has installed.
+格式化工具不会自动安装，按需执行：
 
-1. `brew install fd`
-2. `brew install ripgrep`
-
-## LSP-config
-
-### ~~nvim-lspconfig~~ --- use mason-lspconfig instead
-
-use [nvim-lsp-installer](#nvim-lsp-installer) instead.
-~~after install nvim-lspconfig plugin, ensure use right node version.~~
-~~1. check current node version.~~
-~~`nvm version`~~
-~~`nvm default [version>15]`~~
-~~`nvm use [version>15]`~~
-~~2. install language server e.g. pyright~~
-~~`npm i -g pyright`~~
-~~3. load configuration~~
-~~see github -> [https://github.com/neovim/nvim-lspconfig](https://github.com/neovim/nvim-lspconfig)~~
-~~4. open a py file to check Lsp is installed successfully~~
-~~input `:LspInfo`~~
-
-### ~~nvim-lsp-installer~~ --- use mason instead
-
-### null-ls
-
-You can usc nvim-lsp-installer to install certain language server, which has already support formatting.
-
-To run built-in sources, the command specified below must be available on your $PATH and visible to Neovim. For example, to check if stylua is available, run the following (Vim, not Lua) command:
-
-```vimrc
-" should echo 1 if available (and 0 if not)
-:echo executable("stylua")
+```vim
+:MasonInstall stylua prettier black clang-format google-java-format shfmt ktlint
 ```
 
-if not, you can use homebrew to install.
+说明：
 
-e.g.
-`brew install stylua`
+- Markdown 不跑「去尾空白」，避免删掉行尾两个空格的硬换行。
+- svelte 暂未启用（需要额外安装 prettier-plugin-svelte）。
+- stylua 同时是 Mason 包，nvim-lspconfig 会把它识别成 LSP；配置里已清空其
+  filetypes，避免在 lua buffer 上多起一个 LSP。
 
-### mason-lspconfig --- lsp configuration
+## 目录结构
 
-There's two details you should notice.
-
-1. set certain language server
-
-```lua
-require("mason-lspconfig").setup({
-    ensure_installed = {
-        "lua_ls",
-        "bashls",
-        "emmet_ls",
-        "pyright",
-        "clangd",
-        "kotlin_language_server",
-        "jdtls",
-    },
-})
+```
+init.lua
+lua/
+  settings/          编辑器选项
+  mappings/          全局键位
+  lazy-config/       插件清单（lazy.nvim 自举）
+  lsp-config/        mason、mason-lspconfig、cmp、formatter
+  treesitter-config/ parser 安装与高亮
+  telescope-config/  telescope 配置与 fzf 扩展
+  nvim-tree-config/  文件树
+  git-config/        gitsigns、diffview
+  markdown-config/   markdown 预览、table-mode、md-img-paste
+  session-manager-config/
+  hop-config/        hop 跳转
+  rest-config/       rest.nvim
+  users/autosave.lua 自动保存
 ```
 
-2. read mason-lspconfig help documentation to bind key in certain server
+## 常用键位
 
-```lua
-require("mason-lspconfig").setup_handlers({
-    function(server_name)
-        require("lspconfig")[server_name].setup({
-            on_attach = common_on_attach,
-        })
-    end,
-})
-```
-
-## Markdown
-
-### markdow-preview
-
-Pay attention to keymap filetype code.
-
-```lua
-vim.api.nvim_create_autocmd("FileType", {
-	pattern = "markdown",
-	group = vim.api.nvim_create_augroup("MarkdownSnippet", { clear = true }),
-	callback = function()
-
-	end,
-})
-```
-
-## Git
-
-### gitsingns --- show different label in vim
-
-Do not remap '[c' & ']c', beacause it's default git navigation key in nvim
+- `<leader>ff` 查找文件、`<leader>fg` 全局搜索、`<leader>fb` buffer、`<leader>fh` 帮助
+- `<leader>e` 诊断浮窗、`]d`/`[d` 上/下一条诊断
+- `gd` 定义、`gR` 引用、`K` hover、`<leader>re` 重命名、`<leader>ca` code action
+- `<leader>rc` 格式化
+- `<leader>rr`/`<leader>ro`/`<leader>rl` 运行 HTTP 请求 / 打开结果 / 重跑
