@@ -3,33 +3,33 @@ require("hop").setup({
 })
 local map = vim.api.nvim_set_keymap
 -- place this in one of your configuration file(s)
-map("", "f",
+map("n", "f",
     "<cmd>lua require'hop'.hint_char1({ direction = require'hop.hint'.HintDirection.AFTER_CURSOR, current_line_only = true })<cr>"
     , {}
 )
-map("", "<leader><leader>f",
+map("n", "<leader><leader>f",
     "<cmd>lua require'hop'.hint_char1({ direction = require'hop.hint'.HintDirection.AFTER_CURSOR})<cr>", {}
 )
-map("", "F",
+map("n", "F",
     "<cmd>lua require'hop'.hint_char1({ direction = require'hop.hint'.HintDirection.BEFORE_CURSOR, current_line_only = true })<cr>"
     , {}
 )
-map("", "<leader><leader>F",
+map("n", "<leader><leader>F",
     "<cmd>lua require'hop'.hint_char1({ direction = require'hop.hint'.HintDirection.BEFORE_CURSOR})<cr>", {}
 )
-map("", "t",
+map("n", "t",
     "<cmd>lua require'hop'.hint_char1({ direction = require'hop.hint'.HintDirection.AFTER_CURSOR, hint_offset = -1, current_line_only = true })<cr>"
     , {}
 )
-map("", "<leader><leader>t",
+map("n", "<leader><leader>t",
     "<cmd>lua require'hop'.hint_char1({ direction = require'hop.hint'.HintDirection.AFTER_CURSOR, hint_offset = -1 })<cr>"
     , {}
 )
-map("", "T",
+map("n", "T",
     "<cmd>lua require'hop'.hint_char1({ direction = require'hop.hint'.HintDirection.BEFORE_CURSOR, hint_offset = 1 , current_line_only = true })<cr>"
     , {}
 )
-map("", "<leader><leader>T",
+map("n", "<leader><leader>T",
     "<cmd>lua require'hop'.hint_char1({ direction = require'hop.hint'.HintDirection.BEFORE_CURSOR, hint_offset = 1 })<cr>"
     , {}
 )
