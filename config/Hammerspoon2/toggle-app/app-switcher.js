@@ -14,11 +14,12 @@
 // 相邻两个窗口之间来回跳（被聚焦的窗口总是排到最前）。
 const windowOrder = {}
 
-// 刚聚焦过的应用在 150ms 内一律算「在前台」。
+// 最近一次由本模块聚焦的应用：在 150ms 内一律算「在前台」。
 // 激活和 NSWorkspace 的前台通知都有几帧延迟，连按太快（~60ms）时 isActive 和
 // frontmost() 可能还停留在原来的应用上；这个短窗口兜住那几帧，避免第二次按被
-// 当成「还在后台」而重复聚焦。人不可能在 150ms 内切走再按回来，所以不会误判。
-const recentFocus = {}
+// 当成「还在后台」而重复聚焦。只记录单个最近聚焦的应用，并在 hide / launchOrFocus
+// 时清除，避免隐藏后立刻呼出或 A->B->A 快切时误判。
+let lastFocused = null
 
 // 应用现在是不是前台。
 // 只看 isActive 不够：激活后 isActive / frontmost() 都要过几帧才更新，
@@ -26,7 +27,13 @@ const recentFocus = {}
 // 所以再补两个判据：最近被我们聚焦过（150ms 内），以及 frontmost()。
 function isFront(app) {
 	if (app.isActive) return true
-	if (Date.now() - (recentFocus[app.bundleID] || 0) < 150) return true
+	if (
+		lastFocused &&
+		lastFocused.bundleID === app.bundleID &&
+		Date.now() - lastFocused.time < 150
+	) {
+		return true
+	}
 	const front = hs.application.frontmost()
 	return !!front && front.bundleID === app.bundleID
 }
@@ -35,8 +42,8 @@ function isFront(app) {
 function appWindows(app) {
 	const bundleID = app.bundleID
 	const byID = new Map()
-	for (const win of app.allWindows) {
-		if (win.isStandard) byID.set(win.id, win)
+	for (const win of app.allWindows || []) {
+		if (win && win.isStandard) byID.set(win.id, win)
 	}
 
 	const kept = []
@@ -72,7 +79,7 @@ function focusAppWindow(app, win) {
 	if (win.isMinimized) win.unminimize()
 	app.activate(true)
 	win.becomeMain()
-	recentFocus[app.bundleID] = Date.now()
+	lastFocused = { bundleID: app.bundleID, time: Date.now() }
 	// 同一应用内切换窗口时，焦点设置有时不会改变叠放顺序，raise 兜底
 	win.raise()
 }
@@ -94,6 +101,7 @@ function toggle(bundleID) {
 	// 1. 未运行：启动并聚焦；清掉它的窗口顺序记录，避免残留旧应用的 key
 	if (!app || !app.isRunning) {
 		delete windowOrder[bundleID]
+		lastFocused = null
 		hs.application.launchOrFocus(bundleID)
 		return
 	}
@@ -109,13 +117,19 @@ function toggle(bundleID) {
 			focusAppWindow(app, target)
 		} else {
 			// 运行中但没有任何窗口：重新激活，让应用按需新建窗口
+			lastFocused = null
 			hs.application.launchOrFocus(bundleID)
 		}
 		return
 	}
 
-	// 2. 前台且不足两个窗口：隐藏
+	// 2. 前台且不足两个窗口：唯一窗口被最小化时先还原聚焦，否则隐藏
+	if (windows.length === 1 && windows[0].isMinimized) {
+		focusAppWindow(app, windows[0])
+		return
+	}
 	if (windows.length < 2) {
+		lastFocused = null
 		app.hide()
 		return
 	}

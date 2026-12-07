@@ -11,6 +11,7 @@ const path = require("path")
 
 const LAB = path.resolve(__dirname, "..")
 const TOGGLE = path.join(LAB, "toggle-app")
+const FIXED_IME = path.join(LAB, "fixed-ime")
 
 // ------------------------------- 断言 -------------------------------
 
@@ -62,6 +63,13 @@ let launched = []
 let currentModifiers = ["alt"]
 let now = 0
 let warned = []
+let appsByBundleID = new Map()
+let frontmostApp = null
+let focusedWin = null
+let appListeners = []
+let currentSourceIDValue = "com.apple.keylayout.ABC"
+let addWatcherOverride = null
+let onAlertShow = null
 
 function reset() {
 	hotkeys = []
@@ -73,6 +81,13 @@ function reset() {
 	currentModifiers = ["alt"]
 	now = 0
 	warned = []
+	appsByBundleID = new Map()
+	frontmostApp = null
+	focusedWin = null
+	appListeners = []
+	currentSourceIDValue = "com.apple.keylayout.ABC"
+	addWatcherOverride = null
+	onAlertShow = null
 }
 
 function sameMods(a, b) {
@@ -115,6 +130,7 @@ const hs = {
 			return currentModifiers
 		},
 		addWatcher(types, callback) {
+			if (addWatcherOverride) return addWatcherOverride(types, callback)
 			const tap = {
 				types,
 				callback,
@@ -171,6 +187,7 @@ const hs = {
 				show() {
 					this.shown = true
 					alerts.push(this)
+					if (onAlertShow) onAlertShow(this)
 					return this
 				},
 				close() {
@@ -227,21 +244,31 @@ const hs = {
 	},
 	keycodes: {
 		names: keyNames,
+		currentSourceID() {
+			return currentSourceIDValue
+		},
+		setSourceID(sourceID) {
+			currentSourceIDValue = sourceID
+			return true
+		},
 	},
 	application: {
-		matchingBundleID() {
-			return null
+		matchingBundleID(bundleID) {
+			return appsByBundleID.get(bundleID) || null
 		},
 		launchOrFocus(bundleID) {
 			launched.push(bundleID)
 		},
 		frontmost() {
-			return null
+			return frontmostApp
+		},
+		on(eventName, callback) {
+			appListeners.push({ eventName, callback })
 		},
 	},
 	window: {
 		focusedWindow() {
-			return null
+			return focusedWin
 		},
 	},
 }
@@ -284,6 +311,15 @@ function keyDown(keyCode) {
 	return result
 }
 
+function keyUp(keyCode) {
+	let result = "emitted"
+	for (const tap of [...watchers]) {
+		result = tap.callback({ code: eventTypes.keyUp, keyCode })
+		if (result === hs.eventtap.consume) break
+	}
+	return result
+}
+
 function optionUp() {
 	currentModifiers = []
 	for (const tap of [...watchers]) {
@@ -321,6 +357,7 @@ function clearCache() {
 		const resolved = path.join(TOGGLE, file)
 		delete require.cache[require.resolve(resolved)]
 	}
+	delete require.cache[require.resolve(path.join(FIXED_IME, "init.js"))]
 	delete require.cache[require.resolve(path.join(LAB, "hint.js"))]
 }
 
@@ -483,7 +520,8 @@ function scenarioConflict() {
 		alerts[alerts.length - 1].message.includes("Prefix Key: H"),
 		"option+h 仍进入前缀模式",
 	)
-	keyDown(4) // h
+	keyUp(4) // 松开首次 h
+	keyDown(4) // 再按 h
 	eq(launched.slice(-1), ["com.example.prefix-h"], "option+h+h 正常触发")
 	advance(100)
 
@@ -548,11 +586,213 @@ function scenarioDetectUnit() {
 	eq(init.conflicts, [], "init.js 导出的实时配置无冲突")
 }
 
+function scenarioPrefixEdgeCases() {
+	console.log("\n[4] prefix-sequence 边界：长按自动重复与修饰键竞态")
+	reset()
+	clearCache()
+	const init = require(path.join(TOGGLE, "init.js"))
+	hotkeys = []
+	timers = []
+	watchers = []
+	alerts = []
+	launched = []
+	init.createBindings({
+		key2App: { b: "com.example.browser" },
+		prefixSequences: {
+			c: { l: "com.example.clion" },
+			m: { m: "com.example.music", s: "com.example.safari" },
+		},
+	})
+
+	// rollover：不先松开 m 直接按 s 应立即触发 Safari
+	pressHotkey("m")
+	eq(keyDown(1), hs.eventtap.consume, "rollover 按 s 被消费")
+	eq(launched, ["com.example.safari"], "option+m+s rollover 触发 Safari")
+	advance(100)
+
+	// 长按 option+m（松开前产生重复 keyDown）不应误触发 m->m
+	pressHotkey("m")
+	eq(keyDown(46), hs.eventtap.consume, "长按 option+m 重复事件被消费")
+	eq(launched, ["com.example.safari"], "长按 option+m 不误触发 Music")
+	eq(watchers.length, 1, "长按重复不会退出前缀模式")
+	// 松开 m 后再按 m 才触发
+	keyUp(46)
+	eq(keyDown(46), hs.eventtap.consume, "松开后再按 m 被消费")
+	eq(launched.slice(-1), ["com.example.music"], "松开后再按 m 触发 Music")
+	advance(100)
+
+	// 长按 option+c（未配置 c->c）不应误退出或放行字符
+	pressHotkey("c")
+	eq(keyDown(8), hs.eventtap.consume, "长按 option+c 重复事件被消费")
+	eq(watchers.length, 1, "长按 option+c 保持在前缀模式")
+	eq(keyDown(37), hs.eventtap.consume, "长按后再按 l 仍可正常触发")
+	eq(launched.slice(-1), ["com.example.clion"], "option+c 长按后再按 l 启动 CLion")
+	advance(100)
+
+	// 竞态 1：alert.show() 期间松开 option 且未收到 flagsChanged，应立刻退出并关闭提示
+	onAlertShow = () => {
+		currentModifiers = []
+	}
+	pressHotkey("c")
+	onAlertShow = null
+	ok(lastAlert().closed, "alert.show() 期间松开 option 时提示立刻关闭")
+	eq(watchers.length, 0, "alert.show() 期间松开 option 时监听已停止")
+	advance(100)
+	ok(findHotkey("c").enabled, "竞态退出后快捷键恢复启用")
+
+	// 竞态 2：若前缀模式期间漏掉 flagsChanged，后续不带 option 的普通按键应退出并放行
+	pressHotkey("c")
+	currentModifiers = []
+	eq(keyDown(37), hs.eventtap.emit, "漏掉 flagsChanged 后普通按键 l 正常放行")
+	eq(watchers.length, 0, "普通按键放行同时退出前缀模式")
+	eq(launched.slice(-1), ["com.example.clion"], "未误触发新应用")
+	advance(100)
+}
+
+function makeMockApp(bundleID, windows = []) {
+	const app = {
+		bundleID,
+		isRunning: true,
+		isActive: false,
+		allWindows: windows,
+		focusedWindow: windows[0] || null,
+		mainWindow: windows[0] || null,
+		activatedCount: 0,
+		hiddenCount: 0,
+		activate() {
+			this.activatedCount++
+		},
+		hide() {
+			this.hiddenCount++
+			this.isActive = false
+			if (frontmostApp === this) frontmostApp = null
+		},
+	}
+	appsByBundleID.set(bundleID, app)
+	return app
+}
+
+function makeMockWindow(id, options = {}) {
+	return {
+		id,
+		isStandard: options.isStandard !== false,
+		isMinimized: Boolean(options.isMinimized),
+		unminimizedCount: 0,
+		becomeMainCount: 0,
+		raiseCount: 0,
+		unminimize() {
+			this.isMinimized = false
+			this.unminimizedCount++
+		},
+		becomeMain() {
+			this.becomeMainCount++
+		},
+		raise() {
+			this.raiseCount++
+		},
+	}
+}
+
+function scenarioAppSwitcher() {
+	console.log("\n[5] app-switcher 焦点状态与窗口边界")
+	reset()
+	clearCache()
+	const appSwitcher = require(path.join(TOGGLE, "app-switcher.js"))
+
+	// 150ms 内：聚焦 -> 隐藏 -> 再次呼出，不应因残留 recentFocus 再次隐藏
+	const winA = makeMockWindow(1)
+	const appA = makeMockApp("com.example.a", [winA])
+	appSwitcher.toggle("com.example.a")
+	eq(appA.activatedCount, 1, "首次切换聚焦应用 A")
+	// 模拟系统尚未刷新 isActive，靠 150ms 兜底判定已在前台并隐藏
+	appSwitcher.toggle("com.example.a")
+	eq(appA.hiddenCount, 1, "短时间内再次按下隐藏应用 A")
+	// 立刻再按一次应重新聚焦，而不是再次隐藏
+	appSwitcher.toggle("com.example.a")
+	eq(appA.activatedCount, 2, "隐藏后立刻再按会重新聚焦 A")
+	eq(appA.hiddenCount, 1, "隐藏后立刻再按不会重复 hide")
+
+	// 150ms 内 A -> B -> A 切换：切到 B 后应使 A 的最近聚焦失效
+	const winB = makeMockWindow(2)
+	const appB = makeMockApp("com.example.b", [winB])
+	appSwitcher.toggle("com.example.b")
+	eq(appB.activatedCount, 1, "切到应用 B 聚焦 B")
+	appSwitcher.toggle("com.example.a")
+	eq(appA.activatedCount, 3, "A->B->A 快速切换会重新聚焦 A")
+	eq(appA.hiddenCount, 1, "A->B->A 不会把后台的 A 误判为前台并隐藏")
+
+	// 前台应用唯一窗口被最小化时，应取消最小化而不是 hide
+	const minWin = makeMockWindow(3, { isMinimized: true })
+	const appMin = makeMockApp("com.example.min", [minWin])
+	appMin.isActive = true
+	frontmostApp = appMin
+	appSwitcher.toggle("com.example.min")
+	eq(minWin.unminimizedCount, 1, "前台唯一最小化窗口会被取消最小化")
+	eq(appMin.hiddenCount, 0, "不会对唯一最小化窗口直接 hide")
+
+	// app.allWindows 为 null 时不抛异常，回退到 launchOrFocus
+	const appNoWin = makeMockApp("com.example.nowin", [])
+	appNoWin.allWindows = null
+	appNoWin.mainWindow = null
+	appNoWin.focusedWindow = null
+	appSwitcher.toggle("com.example.nowin")
+	eq(launched.slice(-1), ["com.example.nowin"], "allWindows 为 null 时安全回退到 launchOrFocus")
+}
+
+function scenarioFixedIme() {
+	console.log("\n[6] fixed-ime 调试提示边界")
+	reset()
+	clearCache()
+	const fixedIme = require(path.join(FIXED_IME, "init.js"))
+
+	// 无焦点窗口时回退到 hs.application.frontmost()
+	focusedWin = null
+	frontmostApp = {
+		bundlePath: "/Applications/Finder.app",
+		name: "Finder",
+		bundleID: "com.apple.finder",
+	}
+	currentModifiers = ["ctrl", "cmd"]
+	fixedIme.showHint()
+	ok(
+		lastAlert().message.includes("com.apple.finder"),
+		"focusedWindow 为空时回退到 frontmost() 显示 BundleID",
+	)
+	ok(!lastAlert().closed, "按住 ctrl+cmd 时提示保持打开")
+	currentModifiers = []
+	for (const tap of [...watchers]) {
+		tap.callback({ code: eventTypes.flagsChanged })
+	}
+	ok(lastAlert().closed, "松开修饰键后提示关闭")
+
+	// alert.show() 期间松开修饰键，应立刻关闭且清理 watcher
+	currentModifiers = ["ctrl", "cmd"]
+	onAlertShow = () => {
+		currentModifiers = []
+	}
+	fixedIme.showHint()
+	onAlertShow = null
+	ok(lastAlert().closed, "alert.show() 期间松开 ctrl+cmd 时提示立刻关闭")
+	eq(watchers.length, 0, "竞态关闭后不残留 flagsChanged 监听")
+
+	// addWatcher 失败时退化为 3 秒短提示，不滞留 30 秒
+	currentModifiers = ["ctrl", "cmd"]
+	addWatcherOverride = () => null
+	fixedIme.showHint()
+	addWatcherOverride = null
+	eq(lastAlert().durationValue, 3, "监听不可用时提示时长降级为 3 秒")
+	advance(3000)
+	ok(lastAlert().closed, "3 秒后自动关闭降级提示")
+}
+
 // ------------------------------- 运行 -------------------------------
 
 scenarioRealConfig()
 scenarioConflict()
 scenarioDetectUnit()
+scenarioPrefixEdgeCases()
+scenarioAppSwitcher()
+scenarioFixedIme()
 
 console.log("\n" + "-".repeat(48))
 console.log("通过 " + passed + " 项，失败 " + failed + " 项")

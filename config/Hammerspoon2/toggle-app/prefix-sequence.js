@@ -21,6 +21,7 @@ function create(options) {
 	const state = {
 		active: false,
 		prefix: null,
+		waitingPrefixRelease: false,
 		tap: null,
 		hint: null,
 		restoreTimer: null,
@@ -37,6 +38,20 @@ function create(options) {
 	function modHeld() {
 		const flags = hs.eventtap.currentModifiers()
 		return mods.every((mod) => flags.includes(mod))
+	}
+
+	function findBundleID(entries, normalizedKey) {
+		if (normalizedKey) {
+			if (Object.prototype.hasOwnProperty.call(entries, normalizedKey)) {
+				return entries[normalizedKey]
+			}
+			for (const key of Object.keys(entries)) {
+				if (key !== "*" && String(key).toLowerCase() === normalizedKey) {
+					return entries[key]
+				}
+			}
+		}
+		return Object.prototype.hasOwnProperty.call(entries, "*") ? entries["*"] : undefined
 	}
 
 	function hintText(prefix) {
@@ -96,6 +111,7 @@ function create(options) {
 		closeHint()
 		state.active = false
 		state.prefix = null
+		state.waitingPrefixRelease = false
 		if (state.watchdog) {
 			state.watchdog.stop()
 			state.watchdog = null
@@ -126,7 +142,20 @@ function create(options) {
 				if (!modHeld()) exit()
 				return hs.eventtap.emit
 			}
+			if (event.code === types.keyUp) {
+				const keyName = hs.keycodes.names[event.keyCode]
+				if (keyName && String(keyName).toLowerCase() === String(state.prefix).toLowerCase()) {
+					state.waitingPrefixRelease = false
+				}
+				return hs.eventtap.emit
+			}
 			if (event.code !== types.keyDown) return hs.eventtap.emit
+
+			// 兜底：若此前漏掉 flagsChanged，修饰键已松开时不劫持后续普通按键
+			if (!modHeld()) {
+				exit()
+				return hs.eventtap.emit
+			}
 
 			if (event.keyCode === 53) {
 				// esc
@@ -135,8 +164,18 @@ function create(options) {
 			}
 
 			const keyName = hs.keycodes.names[event.keyCode]
+			const normalizedKey = keyName ? String(keyName).toLowerCase() : null
+			if (
+				state.waitingPrefixRelease &&
+				normalizedKey &&
+				normalizedKey === String(state.prefix).toLowerCase()
+			) {
+				// 前缀键尚未松开时的同键 keyDown 是系统自动重复，消费掉避免误触发或误退出
+				return hs.eventtap.consume
+			}
+
 			const entries = sequences[state.prefix] || {}
-			const bundleID = entries[keyName] || entries["*"]
+			const bundleID = findBundleID(entries, normalizedKey)
 			if (bundleID) {
 				trigger(bundleID)
 				return hs.eventtap.consume
@@ -159,23 +198,22 @@ function create(options) {
 		}
 		state.active = true
 		state.prefix = prefix
+		state.waitingPrefixRelease = true
 		if (state.restoreTimer) {
 			state.restoreTimer.stop()
 			state.restoreTimer = null
 		}
-		pauseHotkeys(true)
 		trace("enter " + prefix)
-		closeHint()
-		try {
-			state.hint = hs.ui.alert(hintText(prefix)).font(hint.HINT_FONT).duration(HINT_SECONDS).show()
-		} catch (error) {
-			trace("提示窗口失败: " + error)
-		}
 
+		// 先启动事件监听再显示提示窗口，尽量避免弹窗创建期间漏掉 keyUp / flagsChanged
 		let tap = null
 		try {
 			tap = hs.eventtap.addWatcher(
-				[hs.eventtap.eventTypes.keyDown, hs.eventtap.eventTypes.flagsChanged],
+				[
+					hs.eventtap.eventTypes.keyDown,
+					hs.eventtap.eventTypes.keyUp,
+					hs.eventtap.eventTypes.flagsChanged,
+				],
 				onEvent
 			)
 		} catch (error) {
@@ -196,6 +234,28 @@ function create(options) {
 			return
 		}
 
+		pauseHotkeys(true)
+
+		if (!modHeld()) {
+			trace("修饰键已松开，退出前缀模式")
+			exit()
+			return
+		}
+
+		closeHint()
+		try {
+			state.hint = hs.ui.alert(hintText(prefix)).font(hint.HINT_FONT).duration(HINT_SECONDS).show()
+		} catch (error) {
+			trace("提示窗口失败: " + error)
+		}
+
+		if (!state.active) return
+		if (!modHeld()) {
+			trace("显示提示期间修饰键已松开，退出前缀模式")
+			exit()
+			return
+		}
+
 		// 看门狗：即使第二键或 flagsChanged 都没收到，也一定会退出并恢复快捷键
 		state.watchdog = hs.timer.doAfter(HINT_SECONDS + 1, () => {
 			state.watchdog = null
@@ -207,7 +267,18 @@ function create(options) {
 	}
 
 	Object.keys(sequences).forEach((prefix) => {
-		prefixHotkeys.push(hs.hotkey.bind(mods, prefix, () => enter(prefix)))
+		prefixHotkeys.push(
+			hs.hotkey.bind(
+				mods,
+				prefix,
+				() => enter(prefix),
+				() => {
+					if (state.active && state.prefix === prefix) {
+						state.waitingPrefixRelease = false
+					}
+				}
+			)
+		)
 	})
 
 	return { prefixHotkeys, exit }

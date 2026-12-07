@@ -17,9 +17,10 @@ const CONFLICT_SECONDS = 5
 // 红字；canvas 的 textColor 直接接受十六进制颜色
 const CONFLICT_COLOR = "#FF3B30"
 
-// 提示框内边距、Menlo 13 的行高与字宽（与 hint.js 的字体保持一致）
+// 提示框内边距、Menlo 13 的行高与字宽（与 hint.js 的字体保持一致；
+// Menlo 13 实际行高约 16px，留出余量避免 clip 裁切最后一行底部）
 const PADDING = 20
-const LINE_HEIGHT = 15
+const LINE_HEIGHT = 18
 const CHAR_WIDTH = 7.83
 
 // 返回 [{ key, bundleID, entries }]：

@@ -75,7 +75,7 @@ function fitValue(value, max) {
 
 function hintText() {
 	const window = hs.window.focusedWindow()
-	const app = window && window.application
+	const app = (window && window.application) || hs.application.frontmost()
 	const rows = [
 		["App path:", app && app.bundlePath],
 		["App name:", app && app.name],
@@ -96,33 +96,55 @@ function hintText() {
 	return hint.formatHint(lines)
 }
 
+function modsHeld() {
+	const mods = hs.eventtap.currentModifiers()
+	return mods.includes("ctrl") && mods.includes("cmd")
+}
+
 function showHint() {
 	// 提示已经在显示时不再重建，避免连按快捷键重复播放出现动画
 	if (hintAlert) return
 
 	closeHint()
+
+	// 先建立修饰键监听，再显示提示窗口，避免 alert 创建期间松开修饰键漏掉 flagsChanged
+	let tapReady = false
 	try {
-		hintAlert = hs.ui.alert(hintText()).font(hint.HINT_FONT).duration(HINT_SECONDS).show()
+		hintTap = hs.eventtap.addWatcher([hs.eventtap.eventTypes.flagsChanged], () => {
+			if (!modsHeld()) closeHint()
+			return hs.eventtap.emit
+		})
+		if (hintTap) {
+			hintTap.start()
+			tapReady = true
+		}
 	} catch (error) {
-		console.log("input-method: 显示提示失败: " + error)
-		hintAlert = null
+		console.log("input-method: 监听修饰键失败: " + error)
+		hintTap = null
+	}
+
+	if (tapReady && !modsHeld()) {
+		closeHint()
 		return
 	}
 
-	// 松开 ctrl 或 cmd 时关闭提示
+	// 修饰键监听不可用时改用短时长提示，避免弹窗滞留 30 秒
+	const duration = tapReady ? HINT_SECONDS : 3
 	try {
-		hintTap = hs.eventtap.addWatcher([hs.eventtap.eventTypes.flagsChanged], () => {
-			const mods = hs.eventtap.currentModifiers()
-			if (!(mods.includes("ctrl") && mods.includes("cmd"))) closeHint()
-			return hs.eventtap.emit
-		})
-		if (hintTap) hintTap.start()
+		hintAlert = hs.ui.alert(hintText()).font(hint.HINT_FONT).duration(duration).show()
 	} catch (error) {
-		console.log("input-method: 监听修饰键失败: " + error)
+		console.log("input-method: 显示提示失败: " + error)
+		closeHint()
+		return
 	}
 
-	// 兜底：即使松开修饰键的事件没收到，也会在 HINT_SECONDS 后自动关闭
-	hintTimer = hs.timer.doAfter(HINT_SECONDS, () => {
+	if (tapReady && !modsHeld()) {
+		closeHint()
+		return
+	}
+
+	// 兜底：即使松开修饰键的事件没收到，也会在 duration 后自动关闭
+	hintTimer = hs.timer.doAfter(duration, () => {
 		hintTimer = null
 		if (hintAlert) closeHint()
 	})

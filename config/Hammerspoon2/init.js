@@ -23,7 +23,8 @@ configWatcher.setCallback((paths) => {
 		return !(
 			path.includes("/.git/") ||
 			path.includes("/node_modules/") ||
-			path.includes("/lib/")
+			path.includes("/lib/") ||
+			path.endsWith("/bundle.js")
 		)
 	})
 	if (!relevant) return
@@ -46,7 +47,11 @@ features.forEach((dir) => {
 })
 
 // 启动 hs2 命令行工具的 ipc 服务
-hs.ipc.start()
+try {
+	hs.ipc.start()
+} catch (error) {
+	console.error("init: 启动 IPC 服务失败: " + error)
+}
 
 // 配置加载完成提示（对应旧配置的 hs.alert.show("Config loaded")）
 hs.ui.alert("Config loaded").duration(1).show()
