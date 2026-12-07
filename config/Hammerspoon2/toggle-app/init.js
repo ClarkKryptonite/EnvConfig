@@ -26,18 +26,15 @@ const key2App = {
   6: "com.apple.finder",
   7: "com.apple.Preview",
   9: "com.apple.reminders",
-  a: "com.google.android.studio",
   b: "com.google.Chrome",
   // c: "com.ccswitch.desktop",
   // d: "com.alibaba.DingTalkMac",
   e: "com.microsoft.VSCode",
   f: "is.follow",
-  i: "com.jetbrains.intellij",
   l: "io.github.clash-verge-rev.clash-verge-rev",
   m: "com.apple.Music",
   n: "com.prect.NavicatPremium15",
   // o: "com.microsoft.onenote.mac", // OneNote 未安装，暂不绑定
-  p: "com.yetone.magpie",
   q: "com.tencent.qq",
   r: "com.mrrss.app",
   s: "com.apple.stocks",
@@ -53,16 +50,28 @@ const key2App = {
 //   - "*" 是该前缀下任意未配置键的兜底
 //   - 前缀键不要出现在 key2App 里；同时出现时该键改为显示冲突提示
 const prefixSequences = {
+  // agent - related
+  a: {
+    a: "com.google.antigravity",
+    h: "com.deepseek.dsh",
+    p: "com.yetone.magpie",
+  },
   c: {
     // c: "com.ccswitch.desktop",
-    l: "com.jetbrains.CLion",
+  },
+  // ide
+  i: {
+    a: "com.google.android.studio",
+    c: "com.jetbrains.CLion",
+    i: "com.jetbrains.intellij",
+    o: "com.huawei.devecostudio.ds",
     p: "com.jetbrains.pycharm",
+    t: "com.jetbrains.toolbox",
     x: "com.apple.dt.Xcode",
   },
-  h: {
-    h: "com.deepseek.dsh",
-    o: "com.huawei.devecostudio.ds",
-  },
+  // m: {
+  //   s: "com.apple.Safari",
+  // },
   // 示例：需要时取消注释
   // d: {
   // 	d: "com.alibaba.DingTalkMac",
