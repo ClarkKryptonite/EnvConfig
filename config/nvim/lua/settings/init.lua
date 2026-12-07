@@ -1,7 +1,5 @@
 local set = vim.opt
 
-vim.notify = require("notify")
-
 set.expandtab = true
 set.smarttab = true
 set.shiftwidth = 4
@@ -29,6 +27,7 @@ set.clipboard = "unnamedplus" -- 与系统剪贴板共享（macOS 用 pbcopy/pbp
 set.signcolumn = "yes" -- 固定 symbol 列，避免诊断出现时文本左右跳动
 set.updatetime = 250 -- 更快的诊断/悬浮响应
 set.timeoutlen = 300 -- 组合键等待更短
+set.winborder = "rounded" -- Neovim 0.11+ 全局浮窗统一圆角边框（hover、signature、diagnostic 等）
 
 -- fold --
 -- nvim-treesitter 的 main 分支已经删掉了 nvim_treesitter#foldexpr() 这个 Vim 函数，
@@ -38,4 +37,3 @@ set.foldmethod = "expr"
 set.foldexpr = "v:lua.vim.treesitter.foldexpr()"
 set.foldenable = true
 set.foldlevel = 99
--- 旧的 `normal! zx` workaround（telescope.nvim#559）已不再需要，故删除。

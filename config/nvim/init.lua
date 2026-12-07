@@ -9,25 +9,12 @@ vim.loader.enable()
 vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
 
-require("lazy-config")
+-- 基础选项与无插件依赖的全局键位
 require("settings")
 require("mappings")
-require("telescope-config")
-require("colorschemes-config.nightfox")
-require("nvim-tree-config")
-require("lsp-config.mason")
-require("lsp-config.mason-lspconfig")
-require("lsp-config.formatter")
-require("lsp-config.nvim-cmp")
-require("lualine-config")
-require("barbar-config")
-require("treesitter-config")
-require("autopairs-config")
-require("markdown-config")
-require("git-config.gitsigns")
-require("git-config.diffview")
-require("session-manager-config")
-require("hop-config")
-require("rest-config")
--- 自己写的脚本
+
+-- 自定义脚本（先加载以便 lualine 状态组件直接使用）
 require("users.autosave")
+
+-- lazy.nvim 自举并按 lua/plugins/*.lua 懒加载全部插件
+require("lazy-config")

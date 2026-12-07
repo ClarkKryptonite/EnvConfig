@@ -10,7 +10,7 @@ local function load_state()
 	if f then
 		local content = f:read("*all")
 		f:close()
-		return content == "true"
+		return vim.trim(content or "") == "true"
 	end
 	return false
 end
@@ -46,7 +46,13 @@ local function should_save(bufnr)
 		return false
 	end
 
-	local extension = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(bufnr), ":e")
+	-- 跳过未命名 buffer（例如 :enew），避免每次按键白白触发失败的 :write
+	local bufname = vim.api.nvim_buf_get_name(bufnr)
+	if bufname == "" then
+		return false
+	end
+
+	local extension = vim.fn.fnamemodify(bufname, ":e")
 	local is_permanent = vim.tbl_contains(permanent_extensions, extension)
 
 	-- 如果全局开关开启，或者属于永久保存后缀，则允许保存
@@ -70,55 +76,87 @@ local function do_save(bufnr)
 end
 
 -----------------------------------------------------------
--- 保存策略：立即保存 vs 防抖保存
+-- 保存策略：按 buffer 独立防抖 + 离开时立即保存
 -----------------------------------------------------------
-local save_timer = nil
+---@type table<integer, uv.uv_timer_t>
+local save_timers = {}
 
---- 取消待执行的防抖定时器（vim.defer_fn 触发后会自己 close，所以这里要 pcall）
-local function cancel_pending_save()
-	if save_timer then
+--- 取消指定 buffer 待执行的防抖定时器（vim.defer_fn 触发后会自己 close，所以这里要 pcall）
+---@param bufnr integer
+local function cancel_pending_save(bufnr)
+	local timer = save_timers[bufnr]
+	if timer then
 		pcall(function()
-			save_timer:stop()
+			timer:stop()
+			timer:close()
 		end)
-		save_timer = nil
+		save_timers[bufnr] = nil
 	end
 end
 
--- 1. 立即保存函数 (用于 TextChanged, InsertLeave)
+-- 1. 立即保存函数 (用于 InsertLeave, BufLeave, FocusLost)
 ---@param bufnr integer
 local function instant_save(bufnr)
-	cancel_pending_save()
+	cancel_pending_save(bufnr)
 	do_save(bufnr)
 end
 
--- 2. 防抖保存函数 (用于 TextChangedI)
+-- 2. 防抖保存函数 (按 buffer 独立管理，避免多 buffer 并发编辑时互相取消)
 ---@param bufnr integer
-local function debounced_save(bufnr)
-	cancel_pending_save()
+---@param delay_ms integer
+local function debounced_save(bufnr, delay_ms)
+	cancel_pending_save(bufnr)
 
-	save_timer = vim.defer_fn(function()
-		save_timer = nil
+	save_timers[bufnr] = vim.defer_fn(function()
+		save_timers[bufnr] = nil
 		do_save(bufnr)
-	end, 1000) -- 插入模式下 1000ms 停顿后保存
+	end, delay_ms)
 end
 
 -----------------------------------------------------------
 -- 事件监听绑定
 -----------------------------------------------------------
 
--- 策略 A: 插入模式下的变动 -> 防抖处理
-vim.api.nvim_create_autocmd({ "TextChangedI" }, {
+-- 策略 A: 插入模式下的变动 -> 1000ms 防抖
+vim.api.nvim_create_autocmd("TextChangedI", {
 	group = autosave_group,
 	callback = function(ev)
-		debounced_save(ev.buf)
+		debounced_save(ev.buf, 1000)
 	end,
 })
 
--- 策略 B: 普通模式变动 或 退出插入模式 -> 立即处理
-vim.api.nvim_create_autocmd({ "TextChanged", "InsertLeave" }, {
+-- 策略 B: 普通模式变动 -> 400ms 短防抖（避免 Markdown 连续编辑时高频触发 write + TOC 更新）
+vim.api.nvim_create_autocmd("TextChanged", {
+	group = autosave_group,
+	callback = function(ev)
+		debounced_save(ev.buf, 400)
+	end,
+})
+
+-- 策略 C: 退出插入模式 / 切换 buffer / 窗口失焦 -> 立即保存
+vim.api.nvim_create_autocmd({ "InsertLeave", "BufLeave" }, {
 	group = autosave_group,
 	callback = function(ev)
 		instant_save(ev.buf)
+	end,
+})
+
+vim.api.nvim_create_autocmd("FocusLost", {
+	group = autosave_group,
+	callback = function()
+		for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+			if vim.api.nvim_buf_is_loaded(bufnr) then
+				instant_save(bufnr)
+			end
+		end
+	end,
+})
+
+-- 清理已关闭 buffer 的定时器引用
+vim.api.nvim_create_autocmd({ "BufDelete", "BufWipeout" }, {
+	group = autosave_group,
+	callback = function(ev)
+		cancel_pending_save(ev.buf)
 	end,
 })
 
