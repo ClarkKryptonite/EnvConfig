@@ -7,7 +7,7 @@ DRY_RUN=false
 TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP_DIR=""
 
-# 显式维护的配置文件映射（仓库相对路径:目标文件名）
+# 显式维护的配置文件/目录映射（仓库相对路径:目标相对路径）
 FILES=(
   "zsh/.zshrc:.zshrc"
   "zsh/.zshenv:.zshenv"
@@ -18,6 +18,14 @@ FILES=(
   "git/.gittemplate:.gittemplate"
   "editor/.vimrc:.vimrc"
   "editor/.gdbinit:.gdbinit"
+  "config/nvim:.config/nvim"
+  "config/Hammerspoon2:.config/Hammerspoon2"
+  "config/idea-vim:.config/idea-vim"
+  "config/idea-vim/.ideavimrc:.ideavimrc"
+  "config/yazi:.config/yazi"
+  "config/mise/config.toml:.config/mise/config.toml"
+  "config/karabiner/karabiner.json:.config/karabiner/karabiner.json"
+  "config/gh/config.yml:.config/gh/config.yml"
 )
 
 usage() {
@@ -84,10 +92,16 @@ ensure_backup_dir() {
 link_file() {
   local src="$1"
   local dst="$2"
+  local parent_dir
+  parent_dir="$(dirname "$dst")"
 
   if [[ "$DRY_RUN" == true ]]; then
+    if [[ ! -d "$parent_dir" ]]; then
+      echo "  [DRY-RUN] mkdir -p \"$parent_dir\""
+    fi
     echo "  [DRY-RUN] ln -s \"$src\" \"$dst\""
   else
+    mkdir -p "$parent_dir"
     ln -s "$src" "$dst"
     echo "  [LINKED] $dst -> $src"
   fi
@@ -144,8 +158,10 @@ for entry in "${FILES[@]}"; do
     case "$choice" in
       b|B)
         ensure_backup_dir
-        mv "$dst" "$BACKUP_DIR/$rel_dst"
-        echo "  [BACKUP] 已备份至 $BACKUP_DIR/$rel_dst"
+        backup_target="$BACKUP_DIR/$rel_dst"
+        mkdir -p "$(dirname "$backup_target")"
+        mv "$dst" "$backup_target"
+        echo "  [BACKUP] 已备份至 $backup_target"
         link_file "$src" "$dst"
         break
         ;;

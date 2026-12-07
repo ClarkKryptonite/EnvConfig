@@ -1,15 +1,23 @@
 # Dotfiles
 
-个人核心配置文件仓库（Zsh、Git、编辑器/调试器），通过软链接方式映射到 `~/` 目录。
+个人核心配置文件仓库，通过软链接方式映射到 `~/` 与 `~/.config/` 目录。
 
 ## 目录结构
 
 ```text
 ~/.dotfiles/
-├── install.sh        # 软链接安装脚本
+├── install.sh        # 软链接安装脚本（支持多级路径与目录级冲突备份）
 ├── zsh/              # .zshrc, .zshenv, .p10k.zsh, .zlogin, .inputrc
 ├── git/              # .gitconfig, .gittemplate
-└── editor/           # .vimrc, .gdbinit
+├── editor/           # .vimrc, .gdbinit
+└── config/
+    ├── nvim/         # Neovim 配置（通过 git subtree 合并完整历史）
+    ├── Hammerspoon2/ # Hammerspoon 2 配置（通过 git subtree 合并完整历史）
+    ├── idea-vim/     # IdeaVim 配置（通过 git subtree 合并完整历史，同时链接 ~/.ideavimrc）
+    ├── yazi/         # Yazi 主题与插件配置
+    ├── mise/         # mise/config.toml
+    ├── karabiner/    # karabiner/karabiner.json（排除 automatic_backups）
+    └── gh/           # gh/config.yml（排除含凭据的 hosts.yml）
 ```
 
 ## 快速使用
@@ -20,7 +28,7 @@
 ~/.dotfiles/install.sh --dry-run
 ```
 
-执行安装（遇到已有同名文件时交互式询问：备份 / 覆盖 / 跳过）：
+执行安装（遇到已有同名文件或目录时交互式询问：备份 / 覆盖 / 跳过）：
 
 ```bash
 ~/.dotfiles/install.sh
