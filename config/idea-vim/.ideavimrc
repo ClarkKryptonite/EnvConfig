@@ -64,11 +64,15 @@ if has('ide')
     noremap <silent> <leader>af :action SelectInProjectView<CR>
     noremap <silent> <leader>ag :action ActivateVersionControlToolWindow<CR>
     noremap <silent> <leader>al :action ActivateLogcatToolWindow<CR>
+    noremap <silent> <leader>am :action ActivateBookmarksToolWindow<CR>
+    noremap <silent> <leader>ar :action ActivateRunToolWindow<CR>
     " active popup window
     noremap <silent> <leader>pi :action QuickImplementations<CR>
     noremap <silent> <leader>pf :action FileStructurePopup<CR>
     noremap <silent> <leader>fg :action FindInPath<CR>
     noremap <silent> <leader>ff :action SearchEverywhere<CR>
+    noremap <silent> <leader>fp :action VcsShowPrevChangeMarker<CR>
+    noremap <silent> <leader>fn :action VcsShowNextChangeMarker<CR>
     " close editors related
     noremap <silent> <leader>c0 :action CloseAllEditors<CR>
     noremap <silent> <leader>ct :action CloseActiveTab<CR>
@@ -78,6 +82,7 @@ if has('ide')
     " code action
     noremap <silent> <leader>ca :action ShowIntentionActions<CR>
     noremap <silent> <leader>cw :action SurroundWith<CR>
+    voremap <silent> <leader>cw :action SurroundWith<CR>
     noremap <silent> <leader>cc :action Unwrap<CR>
     noremap <silent> <leader>cd :action FindUsages<CR>
     noremap <silent> <leader>ch :action QuickJavaDoc<CR>
@@ -88,6 +93,7 @@ if has('ide')
     " toggle
     noremap <silent> <leader>td :action ToggleRenderedDocPresentation<CR>
     noremap <silent> <leader>tb :action ToggleLineBreakpoint<CR>
+    noremap <silent> <leader>tm :action ToggleBookmark <CR>
     " format code
     noremap <silent> <leader>rc :action ReformatCode<CR>
     noremap <silent> <leader>rf :action RenameFile<CR>
@@ -107,6 +113,8 @@ if has('ide')
     noremap <silent> <C-w>j :action StretchSplitToBottom<CR>
     " copy special mode
     noremap <silent> <leader>yiw :action CopyReference<CR>
+    " git related
+    noremap <silent> <leader>gr :action Vcs.RollbackChangedLines<CR>
 
     " --- insert mode ---
     inoremap <silent> <C-i> <esc>:action ImplementMethods<CR>
