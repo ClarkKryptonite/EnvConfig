@@ -49,12 +49,25 @@ return {
 			vim.fn["mkdp#util#install"]()
 		end,
 		init = function()
+			vim.g.mkdp_filetypes = { "markdown" }
 			vim.g.mkdp_auto_close = 0
 			vim.g.mkdp_open_to_the_world = 0
 			vim.g.mkdp_theme = "light"
 		end,
 		keys = {
-			{ "<leader>mt", "<cmd>MarkdownPreviewToggle<CR>", ft = "markdown", desc = "Markdown: 切换实时预览" },
+			{
+				"<leader>mt",
+				function()
+					if vim.bo.filetype ~= "markdown" then
+						vim.notify("当前不是 Markdown 文件，已跳过预览", vim.log.levels.WARN, { title = "Markdown" })
+						return
+					end
+					if vim.fn.exists(":MarkdownPreviewToggle") == 2 then
+						vim.cmd("MarkdownPreviewToggle")
+					end
+				end,
+				desc = "Markdown: 切换实时预览",
+			},
 		},
 	},
 
