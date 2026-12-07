@@ -1,6 +1,6 @@
 # Dotfiles
 
-个人核心配置文件仓库，通过软链接方式映射到 `~/` 与 `~/.config/` 目录。
+个人核心配置文件仓库，通过软链接方式映射到 `~/`、`~/.config/` 与 `~/Library/Rime/` 目录。
 
 ## 目录结构
 
@@ -17,7 +17,8 @@
     ├── yazi/         # Yazi 主题与插件配置
     ├── mise/         # mise/config.toml
     ├── karabiner/    # karabiner/karabiner.json（排除 automatic_backups）
-    └── gh/           # gh/config.yml（排除含凭据的 hosts.yml）
+    ├── gh/           # gh/config.yml（排除含凭据的 hosts.yml）
+    └── rime/         # Rime/鼠须管个人配置（default.custom.yaml, squirrel.custom.yaml）
 ```
 
 ## 快速使用

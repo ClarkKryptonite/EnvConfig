@@ -26,6 +26,8 @@ FILES=(
   "config/mise/config.toml:.config/mise/config.toml"
   "config/karabiner/karabiner.json:.config/karabiner/karabiner.json"
   "config/gh/config.yml:.config/gh/config.yml"
+  "config/rime/default.custom.yaml:Library/Rime/default.custom.yaml"
+  "config/rime/squirrel.custom.yaml:Library/Rime/squirrel.custom.yaml"
 )
 
 usage() {

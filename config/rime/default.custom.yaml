@@ -1,0 +1,9 @@
+patch:
+  schema_list:
+    - schema: rime_ice  # 确保这一行存在
+  ascii_composer/switch_key:
+    Shift_L: commit_code
+    Shift_R: inline_ascii
+    Control_L: noop
+    Control_R: noop
+
