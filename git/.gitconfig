@@ -1,0 +1,27 @@
+[core]
+	autocrlf = input
+	quotepath = false
+[user]
+	name = ClarkKryptonite
+	email = 10921203+ClarkKryptonite@users.noreply.github.com
+[http]
+	postBuffer = 524288000
+	proxy = http://127.0.0.1:7890
+[https]
+	proxy = http://127.0.0.1:7890
+[alias]
+	st = status
+	lg = log --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit --date=relative
+	cm = commit -m
+	cam = commit -am
+[filter "lfs"]
+	smudge = git-lfs smudge -- %f
+	process = git-lfs filter-process
+	required = true
+	clean = git-lfs clean -- %f
+[init]
+	defaultBranch = master
+[commit]
+	template = ~/.gittemplate
+[include]
+	path = ~/.gitconfig.local

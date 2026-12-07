@@ -1,0 +1,34 @@
+# Dotfiles
+
+个人核心配置文件仓库（Zsh、Git、编辑器/调试器），通过软链接方式映射到 `~/` 目录。
+
+## 目录结构
+
+```text
+~/.dotfiles/
+├── install.sh        # 软链接安装脚本
+├── zsh/              # .zshrc, .zshenv, .p10k.zsh, .zlogin, .inputrc
+├── git/              # .gitconfig, .gittemplate
+└── editor/           # .vimrc, .gdbinit
+```
+
+## 快速使用
+
+预览将要创建的软链接（不修改任何文件）：
+
+```bash
+~/.dotfiles/install.sh --dry-run
+```
+
+执行安装（遇到已有同名文件时交互式询问：备份 / 覆盖 / 跳过）：
+
+```bash
+~/.dotfiles/install.sh
+```
+
+## 本地私密与多机差异配置
+
+仓库本身只存放可复用的通用配置，不保存任何 API Key、Token 或单机专属参数：
+
+- **Shell 本地覆盖**：创建 `~/.zshrc.local`，`.zshrc` 末尾会自动加载。
+- **Git 本地覆盖**：创建 `~/.gitconfig.local`，`.gitconfig` 末尾会自动 `[include]`。

@@ -1,0 +1,169 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TARGET_HOME="${TARGET_HOME:-$HOME}"
+DRY_RUN=false
+TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
+BACKUP_DIR=""
+
+# 显式维护的配置文件映射（仓库相对路径:目标文件名）
+FILES=(
+  "zsh/.zshrc:.zshrc"
+  "zsh/.zshenv:.zshenv"
+  "zsh/.p10k.zsh:.p10k.zsh"
+  "zsh/.zlogin:.zlogin"
+  "zsh/.inputrc:.inputrc"
+  "git/.gitconfig:.gitconfig"
+  "git/.gittemplate:.gittemplate"
+  "editor/.vimrc:.vimrc"
+  "editor/.gdbinit:.gdbinit"
+)
+
+usage() {
+  cat <<EOF
+用法: $(basename "$0") [选项]
+
+选项:
+  --target <dir>   指定安装目标主目录（默认: \$HOME 或 \$TARGET_HOME）
+  --dry-run        仅预览将要执行的操作，不做实际修改
+  -h, --help       显示此帮助信息
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --target)
+      if [[ $# -lt 2 ]]; then
+        echo "错误: --target 需要提供一个目录路径" >&2
+        exit 1
+      fi
+      TARGET_HOME="$2"
+      shift 2
+      ;;
+    --dry-run)
+      DRY_RUN=true
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "错误: 未知参数 $1" >&2
+      usage >&2
+      exit 1
+      ;;
+  esac
+done
+
+if [[ ! -d "$TARGET_HOME" ]]; then
+  echo "错误: 目标目录不存在: $TARGET_HOME" >&2
+  exit 1
+fi
+
+# 规范化目标目录绝对路径
+TARGET_HOME="$(cd "$TARGET_HOME" && pwd)"
+
+echo "Dotfiles 仓库: $DOTFILES_DIR"
+echo "目标主目录:    $TARGET_HOME"
+if [[ "$DRY_RUN" == true ]]; then
+  echo "运行模式:      DRY-RUN（仅预览，不修改文件）"
+fi
+echo "----------------------------------------"
+
+ensure_backup_dir() {
+  if [[ -z "$BACKUP_DIR" ]]; then
+    BACKUP_DIR="$TARGET_HOME/.dotfiles_backup/$TIMESTAMP"
+  fi
+  if [[ "$DRY_RUN" == false ]]; then
+    mkdir -p "$BACKUP_DIR"
+  fi
+}
+
+link_file() {
+  local src="$1"
+  local dst="$2"
+
+  if [[ "$DRY_RUN" == true ]]; then
+    echo "  [DRY-RUN] ln -s \"$src\" \"$dst\""
+  else
+    ln -s "$src" "$dst"
+    echo "  [LINKED] $dst -> $src"
+  fi
+}
+
+for entry in "${FILES[@]}"; do
+  rel_src="${entry%%:*}"
+  rel_dst="${entry#*:}"
+  src="$DOTFILES_DIR/$rel_src"
+  dst="$TARGET_HOME/$rel_dst"
+
+  if [[ ! -e "$src" ]]; then
+    echo "[WARN] 源文件不存在，跳过: $src" >&2
+    continue
+  fi
+
+  # 已是软链接且指向完全一致 -> 幂等跳过
+  if [[ -L "$dst" ]]; then
+    current_target="$(readlink "$dst")"
+    if [[ "$current_target" == "$src" ]]; then
+      echo "[SKIP] ${dst}（已正确链接）"
+      continue
+    fi
+  fi
+
+  # 目标不存在（且不是悬空软链接）-> 直接创建
+  if [[ ! -e "$dst" && ! -L "$dst" ]]; then
+    link_file "$src" "$dst"
+    continue
+  fi
+
+  # 存在冲突（普通文件、目录或指向其他目标的软链接）
+  if [[ -L "$dst" ]]; then
+    conflict_desc="软链接 -> $(readlink "$dst")"
+  elif [[ -d "$dst" ]]; then
+    conflict_desc="目录"
+  else
+    conflict_desc="普通文件"
+  fi
+
+  if [[ "$DRY_RUN" == true ]]; then
+    echo "[CONFLICT][DRY-RUN] ${dst} 已存在（${conflict_desc}），正式运行时将交互询问 [b]备份 / [o]覆盖 / [s]跳过"
+    continue
+  fi
+
+  echo "[CONFLICT] ${dst} 已存在（${conflict_desc}）"
+  while true; do
+    printf "  请选择操作 [b]备份并链接 / [o]覆盖 / [s]跳过: "
+    if ! IFS= read -r choice; then
+      echo ""
+      echo "  [SKIP] 未读取到输入，默认跳过 $dst"
+      choice="s"
+    fi
+    case "$choice" in
+      b|B)
+        ensure_backup_dir
+        mv "$dst" "$BACKUP_DIR/$rel_dst"
+        echo "  [BACKUP] 已备份至 $BACKUP_DIR/$rel_dst"
+        link_file "$src" "$dst"
+        break
+        ;;
+      o|O)
+        rm -rf "$dst"
+        link_file "$src" "$dst"
+        break
+        ;;
+      s|S)
+        echo "  [SKIP] 保留原文件 $dst"
+        break
+        ;;
+      *)
+        echo "  无效选项，请输入 b、o 或 s。"
+        ;;
+    esac
+  done
+done
+
+echo "----------------------------------------"
+echo "完成。"
