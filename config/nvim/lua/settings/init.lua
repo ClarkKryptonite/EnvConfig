@@ -24,7 +24,7 @@ set.cursorline = true
 -- 体验相关 --
 set.undofile = true -- 重启后仍可撤销
 set.clipboard = "unnamedplus" -- 与系统剪贴板共享（macOS 用 pbcopy/pbpaste）
-set.signcolumn = "yes" -- 固定 symbol 列，避免诊断出现时文本左右跳动
+set.signcolumn = "number" -- 符号直接显示在行号列，避免左侧空白又防止代码抖动
 set.updatetime = 250 -- 更快的诊断/悬浮响应
 set.timeoutlen = 300 -- 组合键等待更短
 set.winborder = "rounded" -- Neovim 0.11+ 全局浮窗统一圆角边框（hover、signature、diagnostic 等）
