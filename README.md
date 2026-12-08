@@ -39,5 +39,6 @@
 
 仓库本身只存放可复用的通用配置，不保存任何 API Key、Token 或单机专属参数：
 
-- **Shell 本地覆盖**：创建 `~/.zshrc.local`，`.zshrc` 末尾会自动加载。
-- **Git 本地覆盖**：创建 `~/.gitconfig.local`，`.gitconfig` 末尾会自动 `[include]`。
+- **Shell 本地覆盖**：创建 `~/.zshrc.local`，`.zshrc` 末尾会自动加载（可参考 `cp ~/.dotfiles/zsh/.zshrc.local.example ~/.zshrc.local`）。
+- **Git 本地覆盖**：创建 `~/.gitconfig.local`，`.gitconfig` 末尾会自动 `[include]`（可参考 `cp ~/.dotfiles/git/.gitconfig.local.example ~/.gitconfig.local`）。
+- **GitHub CLI 登录态**：`~/.config/gh/hosts.yml` 不纳入仓库，新机器请执行 `gh auth login`。

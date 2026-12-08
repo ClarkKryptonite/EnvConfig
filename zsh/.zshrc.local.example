@@ -1,0 +1,16 @@
+# 本机专属 Zsh 配置模板（不会被 Git 跟踪）
+# 使用方式：cp ~/.dotfiles/zsh/.zshrc.local.example ~/.zshrc.local
+# .zshrc 末尾会自动加载 ~/.zshrc.local
+
+# 示例：敏感凭据 / API Key（切勿写入 ~/.dotfiles）
+# export OPENAI_API_KEY="sk-..."
+# export GITHUB_TOKEN="ghp_..."
+
+# 示例：单机代理配置
+# export http_proxy="http://127.0.0.1:7890"
+# export https_proxy="http://127.0.0.1:7890"
+# export all_proxy="socks5://127.0.0.1:7890"
+
+# 示例：单机专属 PATH 或别名
+# export PATH="$HOME/local/bin:$PATH"
+# alias work='cd ~/workspace'

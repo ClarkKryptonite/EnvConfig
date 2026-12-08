@@ -1,0 +1,17 @@
+# 本机专属 Git 配置模板（不会被 Git 跟踪）
+# 使用方式：cp ~/.dotfiles/git/.gitconfig.local.example ~/.gitconfig.local
+# .gitconfig 末尾会自动通过 [include] 加载 ~/.gitconfig.local
+
+# 示例：覆盖当前机器（如公司电脑）的提交身份
+# [user]
+# 	name = Your Name
+# 	email = you@company.com
+# 	signingkey = YOUR_GPG_OR_SSH_KEY
+
+# 示例：按目录自动切换公司/个人 Git 配置
+# [includeIf "gitdir:~/work/"]
+# 	path = ~/.gitconfig-work
+
+# 示例：单机代理或凭据助手
+# [http]
+# 	proxy = http://127.0.0.1:7890

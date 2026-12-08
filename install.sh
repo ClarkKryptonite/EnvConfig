@@ -184,4 +184,24 @@ for entry in "${FILES[@]}"; do
 done
 
 echo "----------------------------------------"
+
+missing_local_hints=()
+if [[ ! -f "$TARGET_HOME/.zshrc.local" ]]; then
+  missing_local_hints+=("  - 缺少 ${TARGET_HOME}/.zshrc.local（用于本机 API Key、代理、单机 PATH 等）"$'\n'"    可复制模板: cp \"$DOTFILES_DIR/zsh/.zshrc.local.example\" \"$TARGET_HOME/.zshrc.local\"")
+fi
+if [[ ! -f "$TARGET_HOME/.gitconfig.local" ]]; then
+  missing_local_hints+=("  - 缺少 ${TARGET_HOME}/.gitconfig.local（用于单机/公司 Git 身份或代理覆盖）"$'\n'"    可复制模板: cp \"$DOTFILES_DIR/git/.gitconfig.local.example\" \"$TARGET_HOME/.gitconfig.local\"")
+fi
+if [[ ! -f "$TARGET_HOME/.config/gh/hosts.yml" ]]; then
+  missing_local_hints+=("  - 缺少 ${TARGET_HOME}/.config/gh/hosts.yml（GitHub CLI 登录态未同步）"$'\n'"    请按需执行: gh auth login")
+fi
+
+if [[ ${#missing_local_hints[@]} -gt 0 ]]; then
+  echo "[提示] 检测到以下本机私密/差异配置尚未设置（按需配置，不纳入 Git）："
+  for hint in "${missing_local_hints[@]}"; do
+    echo "$hint"
+  done
+  echo "----------------------------------------"
+fi
+
 echo "完成。"
