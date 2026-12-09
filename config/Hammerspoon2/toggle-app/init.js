@@ -25,12 +25,15 @@ const key2App = {
   5: "com.apple.Notes",
   6: "com.apple.finder",
   7: "com.apple.Preview",
+  8: "com.apple.ScreenContinuity",
   9: "com.apple.reminders",
+  // a for prefix key
   b: "com.google.Chrome",
-  // c: "com.ccswitch.desktop",
+  // c for prefix key
   // d: "com.alibaba.DingTalkMac",
   e: "com.microsoft.VSCode",
   f: "is.follow",
+  // i for prefix key
   l: "io.github.clash-verge-rev.clash-verge-rev",
   m: "com.apple.Music",
   n: "com.prect.NavicatPremium15",
@@ -50,6 +53,7 @@ const key2App = {
 //   - "*" 是该前缀下任意未配置键的兜底
 //   - 前缀键不要出现在 key2App 里；同时出现时该键改为显示冲突提示
 const prefixSequences = {
+  // system software
   // agent - related
   a: {
     a: "com.google.antigravity",
