@@ -7,7 +7,7 @@
 ```text
 ~/.dotfiles/
 ├── install.sh        # 软链接安装脚本（支持多级路径与目录级冲突备份）
-├── zsh/              # .zshrc, .zshenv, .p10k.zsh, .zlogin, .inputrc
+├── zsh/              # .zshrc, .zshrc.agent（无 UI 轻量版）, .zshenv, .p10k.zsh, .zlogin, .inputrc
 ├── git/              # .gitconfig, .gittemplate
 ├── editor/           # .vimrc, .gdbinit
 └── config/

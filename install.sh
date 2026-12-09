@@ -10,6 +10,7 @@ BACKUP_DIR=""
 # 显式维护的配置文件/目录映射（仓库相对路径:目标相对路径）
 FILES=(
   "zsh/.zshrc:.zshrc"
+  "zsh/.zshrc.agent:.zshrc.agent"
   "zsh/.zshenv:.zshenv"
   "zsh/.p10k.zsh:.p10k.zsh"
   "zsh/.zlogin:.zlogin"
