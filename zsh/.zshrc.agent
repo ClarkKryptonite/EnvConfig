@@ -57,12 +57,13 @@ proxy_off() {
     echo "Terminal Proxy: OFF"
 }
 
-# mise 激活：交互式终端启用完整 hook，非交互/Agent 模式使用轻量 shims
+# mise 激活：交互式终端启用完整 hook；非交互/Agent 模式先挂 shims 再用 mise env 导出 JAVA_HOME 等环境变量
 if command -v mise >/dev/null 2>&1; then
     if [[ -o interactive ]]; then
         eval "$(mise activate zsh)"
     else
         eval "$(mise activate zsh --shims)"
+        eval "$(mise env -s zsh)"
     fi
 fi
 
