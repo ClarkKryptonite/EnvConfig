@@ -1,0 +1,193 @@
+tap "hammerspoon/tap"
+tap "jundot/omlx", "https://github.com/jundot/omlx", trusted: true
+tap "tw93/tap", trusted: true
+# Automatically formats Python code to conform to the PEP 8 style guide
+brew "autopep8"
+# Light UNIX download accelerator
+brew "axel"
+# Clone of cat(1) with syntax highlighting and Git integration
+brew "bat"
+# Cross-platform make
+brew "cmake"
+# Powerful, clean, object-oriented scripting language
+brew "ruby"
+# Dependency manager for Cocoa projects
+brew "cocoapods"
+# Reimplementation of ctags(1)
+brew "ctags"
+# Multi-platform support library with a focus on asynchronous I/O
+brew "libuv"
+# Open-source, cross-platform JavaScript runtime environment
+brew "node"
+# AST-based pattern checker for JavaScript
+brew "eslint"
+# Simple, fast and user-friendly alternative to find
+brew "fd"
+# Subtitle renderer for the ASS/SSA subtitle format
+brew "libass"
+# Play, record, convert, and stream many audio and video codecs
+brew "ffmpeg-full", link: true
+# Command-line fuzzy finder written in Go
+brew "fzf"
+# GNU compiler collection
+brew "gcc"
+# GNU debugger
+brew "gdb"
+# Disk usage analyzer with console interface written in Go
+brew "gdu"
+# GitHub command-line tool
+brew "gh"
+# Git extension for versioning large files
+brew "git-lfs"
+# Render markdown on the CLI
+brew "glow"
+# Open source programming language to build simple/reliable/efficient software
+brew "go"
+# Open-source build automation tool based on the Groovy and Kotlin DSL
+brew "gradle"
+# Java-based scripting language
+brew "groovy"
+# Client library for huggingface.co hub
+brew "hf"
+# User-friendly cURL replacement (command-line HTTP client)
+brew "httpie"
+# Tools and libraries to manipulate images in many formats
+brew "imagemagick-full", link: true
+# Lightweight and flexible command-line JSON processor
+brew "jq"
+# Environment diagnostics for Kotlin Multiplatform Mobile app development
+brew "kdoctor"
+# Simple terminal UI for git commands
+brew "lazygit"
+# Powerful, lightweight programming language
+brew "lua"
+# Just-In-Time Compiler (JIT) for the Lua programming language
+brew "luajit"
+# Package manager for the Lua programming language
+brew "luarocks"
+# Fast and simple video downloader
+brew "lux"
+# Java-based project management
+brew "maven"
+# Polyglot runtime manager (asdf rust clone)
+brew "mise"
+# Run LLMs with MLX
+brew "mlx-lm"
+# Deep clean and optimize your Mac
+brew "mole"
+# Open source relational database management system
+brew "mysql"
+# Ambitious Vim-fork focused on extensibility and agility
+brew "neovim"
+# HTTP/2 C Library
+brew "nghttp2"
+# Package compiler and linker metadata toolkit
+brew "pkgconf"
+# PDF rendering library (based on the xpdf-3.0 code base)
+brew "poppler"
+# SVG rendering tool and library
+brew "resvg"
+# Search tool like grep and The Silver Searcher
+brew "ripgrep"
+# 7-Zip is a file archiver with a high compression ratio
+brew "sevenzip"
+# SMART hard drive monitoring
+brew "smartmontools"
+# CLI to perform various operations on string
+brew "sttr"
+# Opinionated Lua code formatter
+brew "stylua"
+# User interface to the TELNET protocol
+brew "telnet"
+# Virtual Private Network (VPN) tool
+brew "tinc"
+# Official tldr client written in Rust
+brew "tlrc"
+# Terminal multiplexer
+brew "tmux"
+# Display directories as trees (with optional color/HTML output)
+brew "tree"
+# Extremely fast Python package installer and resolver, written in Rust
+brew "uv"
+# Internet file retriever
+brew "wget"
+# JavaScript package manager
+brew "yarn"
+# Blazing fast terminal file manager written in Rust, based on async I/O
+brew "yazi", args: ["HEAD"]
+# Feature-rich command-line audio/video downloader
+brew "yt-dlp"
+# General-purpose lossless data-compression library
+brew "zlib"
+# Shell extension to navigate your filesystem faster
+brew "zoxide"
+# LLM inference server optimized for Apple Silicon
+brew "jundot/omlx/omlx", trusted: true
+# Intelligent cloud storage platform
+cask "adrive"
+# Agent orchestration platform
+cask "antigravity"
+# Cloud storage service
+cask "baidunetdisk"
+# Display management tool
+cask "betterdisplay"
+# Desktop client for AI models
+cask "chatbox"
+# Terminal-based AI coding assistant
+cask "claude-code"
+# OpenAI's Codex desktop app for managing coding agents
+cask "codex-app"
+# Menu bar app for tracking agentic coding limits and usage
+cask "codexbar"
+# Plugin-based AI agent desktop application
+cask "deepseek-harness"
+# Menu bar manager
+cask "dimble"
+# Teamwork app by Alibaba Group
+cask "dingtalk"
+# UI toolkit for building applications for mobile, web and desktop
+cask "flutter"
+# Information browser
+cask "folo"
+# Hack patched with Nerd Fonts developer icons
+cask "font-hack-nerd-font"
+# Set of tools to manage resources and applications hosted on Google Cloud
+cask "gcloud-cli"
+# Web browser
+cask "google-chrome"
+# Desktop automation application
+cask "hammerspoon"
+# Desktop automation, scripted in JavaScript
+cask "hammerspoon/tap/hammerspoon2", trusted: true
+# Free and open-source media player
+cask "iina"
+# Terminal emulator as alternative to Apple's Terminal app
+cask "iterm2"
+# JetBrains tools manager
+cask "jetbrains-toolbox"
+# Keyboard customiser
+cask "karabiner-elements"
+# Screenshot and screen recording tool
+cask "macshot"
+# Model gateway for AI coding agents
+cask "magpie"
+# Finds large, unwanted files and deletes them
+cask "omnidisksweeper"
+# Instant messaging tool
+cask "qq"
+# HTTP client that helps testing and describing APIs
+cask "rapidapi"
+# Control your tools with a few keystrokes
+cask "raycast"
+# Rime input method engine
+cask "squirrel-app"
+# System monitor for the menu bar
+cask "stats"
+# Desktop client for Telegram messenger
+cask "telegram-desktop"
+# Cloud video conferencing
+cask "tencent-meeting"
+# Open-source code editor
+cask "visual-studio-code"
+# Network protocol analyzer
+cask "wireshark-app"

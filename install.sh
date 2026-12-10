@@ -29,6 +29,7 @@ FILES=(
   "config/gh/config.yml:.config/gh/config.yml"
   "config/rime/default.custom.yaml:Library/Rime/default.custom.yaml"
   "config/rime/squirrel.custom.yaml:Library/Rime/squirrel.custom.yaml"
+  "homebrew/com.dotfiles.brew-sync.plist:Library/LaunchAgents/com.dotfiles.brew-sync.plist"
 )
 
 usage() {

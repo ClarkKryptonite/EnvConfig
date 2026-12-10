@@ -10,6 +10,7 @@
 ├── zsh/              # .zshrc, .zshrc.agent（无 UI 轻量版）, .zshenv, .p10k.zsh, .zlogin, .inputrc
 ├── git/              # .gitconfig, .gittemplate
 ├── editor/           # .vimrc, .gdbinit
+├── homebrew/         # Brewfile、手动同步脚本 sync.sh 与 LaunchAgent 自动监听配置
 └── config/
     ├── nvim/         # Neovim 配置（通过 git subtree 合并完整历史）
     ├── Hammerspoon2/ # Hammerspoon 2 配置（通过 git subtree 合并完整历史）
@@ -42,3 +43,15 @@
 - **Shell 本地覆盖**：创建 `~/.zshrc.local`，`.zshrc` 末尾会自动加载（可参考 `cp ~/.dotfiles/zsh/.zshrc.local.example ~/.zshrc.local`）。
 - **Git 本地覆盖**：创建 `~/.gitconfig.local`，`.gitconfig` 末尾会自动 `[include]`（可参考 `cp ~/.dotfiles/git/.gitconfig.local.example ~/.gitconfig.local`）。
 - **GitHub CLI 登录态**：`~/.config/gh/hosts.yml` 不纳入仓库，新机器请执行 `gh auth login`。
+
+## Homebrew 软件同步与恢复
+
+- **自动同步**：`install.sh` 会将 `homebrew/com.dotfiles.brew-sync.plist` 链接至 `~/Library/LaunchAgents/`，监听 Homebrew 目录变更（60 秒防抖），在软件安装/卸载后自动运行 `sync.sh` 更新 `homebrew/Brewfile`。首次安装后可执行以下命令立即启用：
+  ```bash
+  launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.dotfiles.brew-sync.plist"
+  ```
+- **手动同步**：随时执行 `~/.dotfiles/homebrew/sync.sh` 立即导出最新清单。
+- **新机恢复**：
+  ```bash
+  brew bundle --file="$HOME/.dotfiles/homebrew/Brewfile"
+  ```
