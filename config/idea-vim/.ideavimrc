@@ -7,16 +7,6 @@ set nrformats=
 cnoremap <C-p> <Up>
 cnoremap <C-n> <Down>
 
-" 映射%%为%:h ，方便展开当前文件所在的目录
-cnoremap <expr> %% getcmdtype() == ':' ? expand('%:h').'/' : '%%'
-
-" netrw插件
-set nocompatible
-filetype plugin on
-
-" 增强%命令，如可匹配HTML的标签页，if/else跳转
-runtime macros/matchit.vim
-
 " 增量查找
 set incsearch
 " 查找结果高亮
@@ -29,104 +19,129 @@ map Q gq
 set clipboard-=unnamed
 
 " ----------- Plugin ----------
+let mapleader=" "
 set NERDTree
 set surround
-let mapleader=" "
 set commentary
+set highlightedyank
+set argtextobj
+" 如需 <leader> 快捷键提示，请先在 IDE 插件市场安装 Which-Key 后取消下方两行注释
+" set which-key
+" set notimeout
+
 set idearefactormode=keep
 set ideajoin
 
 if has('ide')
 
+    " ----------- Handler ----------
+    sethandler <C-j> n-v:vim i:ide
+    sethandler <C-k> n-v:vim i:ide
+    sethandler <C-w> n-v:vim
+    sethandler <C-i> i:vim
+
     " ----------- Bind IDE Action ----------
 
     " --- AceJump ---
-    noremap <silent> <leader><leader>f :action AceAction<CR>
-    noremap <silent> <leader><leader>F :action AceTargetAction<CR>
-    " --- normal mode ---
-    noremap <silent> <leader>rr :action Run<CR>
-    noremap <silent> <leader>rR :action RunClass<CR>
-    noremap <silent> <leader>rD :action DebugClass<CR>
-    noremap <silent> <leader>rl :action Flutter.Toolbar.ReloadAction<CR>
-    noremap <silent> [w :action CloseContent<CR>
-    noremap <silent> [b :action PreviousTab<CR>
-    noremap <silent> ]b :action NextTab<CR>
-    noremap <silent> gi :action GotoImplementation<CR>
-    noremap <silent> <leader>hh :noh<CR>
+    nnoremap <silent> <leader><leader>f :action AceAction<CR>
+    nnoremap <silent> <leader><leader>F :action AceTargetAction<CR>
+
+    " --- normal / visual mode ---
+    nnoremap <silent> <leader>rr :action Run<CR>
+    nnoremap <silent> <leader>rR :action RunClass<CR>
+    nnoremap <silent> <leader>rD :action DebugClass<CR>
+    nnoremap <silent> <leader>rl :action Flutter.Toolbar.ReloadAction<CR>
+    nnoremap <silent> [w :action CloseContent<CR>
+    nnoremap <silent> [b :action PreviousTab<CR>
+    nnoremap <silent> ]b :action NextTab<CR>
+    nnoremap <silent> gi :action GotoImplementation<CR>
+    nnoremap <silent> <leader>hh :noh<CR>
+
     " active tool window related
-    noremap <silent> <leader>ha :action HideAllWindows<CR>
-    noremap <silent> <leader>ap :action ActivateProjectToolWindow<CR>
-    noremap <silent> <leader>at :action ActivateTerminalToolWindow<CR>
-    noremap <silent> <leader>ab :action ActivateBuildToolWindow<CR>
-    noremap <silent> <leader>a0 :action ActivateCommitToolWindow<CR>
-    noremap <silent> <leader>ad :action ActivateDebugToolWindow<CR>
-    noremap <silent> <leader>as :action ActivateStructureToolWindow<CR>
-    noremap <silent> <leader>af :action SelectInProjectView<CR>
-    noremap <silent> <leader>ag :action ActivateVersionControlToolWindow<CR>
-    noremap <silent> <leader>al :action ActivateLogcatToolWindow<CR>
-    noremap <silent> <leader>am :action ActivateBookmarksToolWindow<CR>
-    noremap <silent> <leader>ar :action ActivateRunToolWindow<CR>
+    nnoremap <silent> <leader>ha :action HideAllWindows<CR>
+    nnoremap <silent> <leader>ap :action ActivateProjectToolWindow<CR>
+    nnoremap <silent> <leader>at :action ActivateTerminalToolWindow<CR>
+    nnoremap <silent> <leader>ab :action ActivateBuildToolWindow<CR>
+    nnoremap <silent> <leader>a0 :action ActivateCommitToolWindow<CR>
+    nnoremap <silent> <leader>ad :action ActivateDebugToolWindow<CR>
+    nnoremap <silent> <leader>as :action ActivateStructureToolWindow<CR>
+    nnoremap <silent> <leader>af :action SelectInProjectView<CR>
+    nnoremap <silent> <leader>ag :action ActivateVersionControlToolWindow<CR>
+    nnoremap <silent> <leader>al :action ActivateLogcatToolWindow<CR>
+    nnoremap <silent> <leader>am :action ActivateBookmarksToolWindow<CR>
+    nnoremap <silent> <leader>ar :action ActivateRunToolWindow<CR>
+
     " active popup window
-    noremap <silent> <leader>pi :action QuickImplementations<CR>
-    noremap <silent> <leader>pf :action FileStructurePopup<CR>
-    noremap <silent> <leader>fg :action FindInPath<CR>
-    noremap <silent> <leader>ff :action SearchEverywhere<CR>
-    noremap <silent> <leader>fp :action VcsShowPrevChangeMarker<CR>
-    noremap <silent> <leader>fn :action VcsShowNextChangeMarker<CR>
+    nnoremap <silent> <leader>pi :action QuickImplementations<CR>
+    nnoremap <silent> <leader>pf :action FileStructurePopup<CR>
+    nnoremap <silent> <leader>fg :action FindInPath<CR>
+    nnoremap <silent> <leader>ff :action SearchEverywhere<CR>
+    nnoremap <silent> <leader>fp :action VcsShowPrevChangeMarker<CR>
+    nnoremap <silent> <leader>fn :action VcsShowNextChangeMarker<CR>
+
     " close editors related
-    noremap <silent> <leader>c0 :action CloseAllEditors<CR>
-    noremap <silent> <leader>ct :action CloseActiveTab<CR>
-    noremap <silent> <leader>cu :action CloseAllUnmodifiedEditors<CR>
-    noremap <silent> <leader>co :action CloseAllEditorsButActive<CR>
-    noremap <silent> <leader>cr :action CloseAllReadonly<CR>
+    nnoremap <silent> <leader>c0 :action CloseAllEditors<CR>
+    nnoremap <silent> <leader>ct :action CloseActiveTab<CR>
+    nnoremap <silent> <leader>cu :action CloseAllUnmodifiedEditors<CR>
+    nnoremap <silent> <leader>co :action CloseAllEditorsButActive<CR>
+    nnoremap <silent> <leader>cr :action CloseAllReadonly<CR>
+
     " code action
-    noremap <silent> <leader>ca :action ShowIntentionActions<CR>
-    noremap <silent> <leader>cw :action SurroundWith<CR>
-    voremap <silent> <leader>cw :action SurroundWith<CR>
-    noremap <silent> <leader>cc :action Unwrap<CR>
-    noremap <silent> <leader>cd :action FindUsages<CR>
-    noremap <silent> <leader>ch :action QuickJavaDoc<CR>
-    " voremap <silent> <leader>ch :action QuickJavaDoc<CR>
+    nnoremap <silent> <leader>ca :action ShowIntentionActions<CR>
+    nnoremap <silent> <leader>cw :action SurroundWith<CR>
+    vnoremap <silent> <leader>cw :action SurroundWith<CR>
+    nnoremap <silent> <leader>cc :action Unwrap<CR>
+    nnoremap <silent> <leader>cd :action FindUsages<CR>
+    nnoremap <silent> <leader>ch :action QuickJavaDoc<CR>
+
     " goto error code
-    noremap <silent> <leader>cn :action GotoNextError<CR>
-    noremap <silent> <leader>cp :action GotoPreviousError<CR>
+    nnoremap <silent> <leader>cn :action GotoNextError<CR>
+    nnoremap <silent> <leader>cp :action GotoPreviousError<CR>
+
     " toggle
-    noremap <silent> <leader>td :action ToggleRenderedDocPresentation<CR>
-    noremap <silent> <leader>tb :action ToggleLineBreakpoint<CR>
-    noremap <silent> <leader>tm :action ToggleBookmark <CR>
-    " format code
-    noremap <silent> <leader>rc :action ReformatCode<CR>
-    noremap <silent> <leader>rf :action RenameFile<CR>
-    noremap <silent> <leader>re :action RenameElement<CR>
-    noremap <silent> <leader>rE :action RenameElement<CR>ciw
+    nnoremap <silent> <leader>td :action ToggleRenderedDocPresentation<CR>
+    nnoremap <silent> <leader>tb :action ToggleLineBreakpoint<CR>
+    nnoremap <silent> <leader>tm :action ToggleBookmark<CR>
+
+    " format & refactor
+    nnoremap <silent> <leader>rc :action ReformatCode<CR>
+    nnoremap <silent> <leader>rf :action RenameFile<CR>
+    nnoremap <silent> <leader>re :action RenameElement<CR>
+
     " new file
-    noremap <silent> <leader>nk :action Kotlin.NewFile<CR>
+    nnoremap <silent> <leader>nk :action Kotlin.NewFile<CR>
+
     " split window
-    noremap <silent> <leader>mr :action MoveTabRight<CR>
-    noremap <silent> <leader>md :action MoveTabDown<CR>
-    noremap <silent> <leader>mo :action MoveEditorToOppositeTabGroup<CR>
-    noremap <silent> <leader>sc :action ChangeSplitOrientation<CR>
-    " resize window
-    noremap <silent> <C-w>h :action StretchSplitToLeft<CR>
-    noremap <silent> <C-w>k :action StretchSplitToTop<CR>
-    noremap <silent> <C-w>l :action StretchSplitToRight<CR>
-    noremap <silent> <C-w>j :action StretchSplitToBottom<CR>
+    nnoremap <silent> <leader>mr :action MoveTabRight<CR>
+    nnoremap <silent> <leader>md :action MoveTabDown<CR>
+    nnoremap <silent> <leader>mo :action MoveEditorToOppositeTabGroup<CR>
+    nnoremap <silent> <leader>sc :action ChangeSplitOrientation<CR>
+
+    " resize window (保留 <C-w>h/j/k/l 用于分屏焦点切换)
+    nnoremap <silent> <C-w><C-,> :action StretchSplitToLeft<CR>
+    nnoremap <silent> <C-w><C-.> :action StretchSplitToRight<CR>
+    nnoremap <silent> <C-w><C--> :action StretchSplitToTop<CR>
+    nnoremap <silent> <C-w><C-=> :action StretchSplitToBottom<CR>
+
     " copy special mode
-    noremap <silent> <leader>yiw :action CopyReference<CR>
+    nnoremap <silent> <leader>yr :action CopyReference<CR>
+
     " git related
-    noremap <silent> <leader>gr :action Vcs.RollbackChangedLines<CR>
+    nnoremap <silent> <leader>gr :action Vcs.RollbackChangedLines<CR>
+
+    " move lines
+    nnoremap <silent> <C-j> :action MoveLineDown<CR>
+    nnoremap <silent> <C-k> :action MoveLineUp<CR>
+    vnoremap <silent> <C-j> :action MoveLineDown<CR>
+    vnoremap <silent> <C-k> :action MoveLineUp<CR>
 
     " --- insert mode ---
     inoremap <silent> <C-i> <esc>:action ImplementMethods<CR>
-    nnoremap <silent> <C-j> :m +1<CR>
-    nnoremap <silent> <C-k> :m -2<CR>
-    inoremap <silent> <C-j> <esc>:m +1<CR>gi
-    inoremap <silent> <C-k> <esc>:m -2<CR>gi
 
     if &ide =~? 'android studio'
-        noremap <silent> <leader>ss :action Android.SyncProject<CR>
+        nnoremap <silent> <leader>ss :action Android.SyncProject<CR>
     else
-        noremap <silent> <leader>ss :action ExternalSystem.RefreshAllProjects<CR>
+        nnoremap <silent> <leader>ss :action ExternalSystem.RefreshAllProjects<CR>
     endif
 
 endif
