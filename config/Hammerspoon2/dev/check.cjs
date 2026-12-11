@@ -90,6 +90,7 @@ function reset() {
 	addWatcherOverride = null
 	onAlertShow = null
 	onCanvasShow = null
+	globalThis.__hsRefs = []
 }
 
 function sameMods(a, b) {
@@ -396,6 +397,15 @@ function scenarioRealConfig() {
 		"option+i 只有一个绑定（前缀序列）",
 	)
 	ok(findHotkey("i") !== undefined, "option+i 已绑定")
+	ok(
+		hotkeys.every(
+			(hotkey) =>
+				globalThis.__hsRefs.includes(hotkey) &&
+				globalThis.__hsRefs.includes(hotkey.onPressed) &&
+				(!hotkey.onReleased || globalThis.__hsRefs.includes(hotkey.onReleased)),
+		),
+		"所有 toggle-app 热键及回调均被 globalThis.__hsRefs 强引用",
+	)
 
 	// option+i 应进入前缀模式，使用可覆盖全屏窗口的 canvas 浮层提示
 	pressHotkey("i")
@@ -784,6 +794,13 @@ function scenarioFixedIme() {
 	reset()
 	clearCache()
 	const fixedIme = require(path.join(FIXED_IME, "init.js"))
+	const debugHotkey = findHotkey(".", ["ctrl", "cmd"])
+	ok(
+		debugHotkey &&
+			globalThis.__hsRefs.includes(debugHotkey) &&
+			globalThis.__hsRefs.includes(fixedIme.showHint),
+		"fixed-ime 调试热键及回调被 globalThis.__hsRefs 强引用",
+	)
 
 	// 无焦点窗口时回退到 hs.application.frontmost()
 	focusedWin = null

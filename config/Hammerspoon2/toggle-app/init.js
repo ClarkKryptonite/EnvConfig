@@ -60,9 +60,9 @@ const prefixSequences = {
     d: "com.deepseek.dsh",
     p: "com.yetone.magpie",
   },
-  c: {
-    // c: "com.ccswitch.desktop",
-  },
+  // c: {
+  //   c: "com.ccswitch.desktop",
+  // },
   // ide
   i: {
     a: "com.google.android.studio",
@@ -109,22 +109,19 @@ function createBindings(config) {
   // option + 字母 绑定
   // 冲突键：按下显示冲突提示，松开消失；不切换应用
   const appHotkeys = [];
+  const appCallbacks = [];
   Object.entries(key2App).forEach(([key, bundleID]) => {
     const info = conflictByKey.get(String(key).toLowerCase());
     if (info) {
-      appHotkeys.push(
-        hs.hotkey.bind(
-          mods,
-          key,
-          () => conflict.show(info),
-          () => conflict.close(),
-        ),
-      );
+      const onPressed = () => conflict.show(info);
+      const onReleased = () => conflict.close();
+      appCallbacks.push(onPressed, onReleased);
+      appHotkeys.push(hs.hotkey.bind(mods, key, onPressed, onReleased));
       return;
     }
-    appHotkeys.push(
-      hs.hotkey.bind(mods, key, () => appSwitcher.toggle(bundleID)),
-    );
+    const onPressed = () => appSwitcher.toggle(bundleID);
+    appCallbacks.push(onPressed);
+    appHotkeys.push(hs.hotkey.bind(mods, key, onPressed));
   });
 
   // 冲突键不再注册前缀序列，否则按 option+前缀键 会进入前缀模式，
@@ -147,13 +144,19 @@ function createBindings(config) {
   return {
     conflicts,
     hotkeys: appHotkeys.concat(prefixBindings.prefixHotkeys),
+    callbacks: appCallbacks.concat(prefixBindings.prefixCallbacks),
   };
 }
 
 const bindings = createBindings({ key2App, prefixSequences });
 
+// 强引用常驻热键及回调，避免 Hammerspoon 2 的 JSManagedValue 被 JSCore GC 回收
+globalThis.__hsRefs = globalThis.__hsRefs || [];
+globalThis.__hsRefs.push(...bindings.hotkeys, ...bindings.callbacks);
+
 module.exports = {
   conflicts: bindings.conflicts,
   createBindings,
   hotkeys: bindings.hotkeys,
+  callbacks: bindings.callbacks,
 };

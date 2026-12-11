@@ -28,6 +28,7 @@ function create(options) {
 		watchdog: null,
 	}
 	const prefixHotkeys = []
+	const prefixCallbacks = []
 
 	function trace(message) {
 		globalThis.__prefixLog = globalThis.__prefixLog || []
@@ -268,21 +269,17 @@ function create(options) {
 	}
 
 	Object.keys(sequences).forEach((prefix) => {
-		prefixHotkeys.push(
-			hs.hotkey.bind(
-				mods,
-				prefix,
-				() => enter(prefix),
-				() => {
-					if (state.active && state.prefix === prefix) {
-						state.waitingPrefixRelease = false
-					}
-				}
-			)
-		)
+		const onPressed = () => enter(prefix)
+		const onReleased = () => {
+			if (state.active && state.prefix === prefix) {
+				state.waitingPrefixRelease = false
+			}
+		}
+		prefixCallbacks.push(onPressed, onReleased)
+		prefixHotkeys.push(hs.hotkey.bind(mods, prefix, onPressed, onReleased))
 	})
 
-	return { prefixHotkeys, exit }
+	return { prefixHotkeys, prefixCallbacks, exit }
 }
 
 module.exports = { create }

@@ -5,11 +5,16 @@
 //   fixed-ime/init.js  —— 切换应用时强制切回鼠须管 + ctrl+cmd+. 调试信息
 // 提示窗口的排版在 hint.js。
 
+// 强引用常驻热键、回调与 watcher，避免 Hammerspoon 2 的 JSManagedValue 在 JSCore GC 后被回收置空
+globalThis.__hsRefs = []
+
 // 功能目录列表：加功能只需建 <目录>/init.js 并把目录名加进来
 const features = ["toggle-app", "fixed-ime"]
 
 // 重新加载配置：ctrl+option+cmd+h（与旧配置保持一致）
-hs.hotkey.bind(["ctrl", "alt", "cmd"], "h", () => hs.reload())
+const reloadCallback = () => hs.reload()
+const reloadHotkey = hs.hotkey.bind(["ctrl", "alt", "cmd"], "h", reloadCallback)
+globalThis.__hsRefs.push(reloadHotkey, reloadCallback)
 
 // 配置文件被修改保存后自动重载（对应旧配置里的 hs.pathwatcher）。
 // 必须放在业务模块之前：某个模块加载失败时，重载能力仍然有效。
@@ -17,7 +22,7 @@ hs.hotkey.bind(["ctrl", "alt", "cmd"], "h", () => hs.reload())
 // 打包时误触发重载。
 const configWatcher = hs.fs.createPathWatcher(hs.appinfo.configDir)
 let configReloadTimer = null
-configWatcher.setCallback((paths) => {
+const configWatcherCallback = (paths) => {
 	const relevant = paths.some((path) => {
 		if (!path.endsWith(".js")) return false
 		return !(
@@ -34,8 +39,10 @@ configWatcher.setCallback((paths) => {
 		configReloadTimer = null
 		hs.reload()
 	})
-})
+}
+configWatcher.setCallback(configWatcherCallback)
 configWatcher.start()
+globalThis.__hsRefs.push(configWatcher, configWatcherCallback)
 
 // 加载功能模块：单个模块出错只记日志，不影响其它模块和上面的重载能力
 features.forEach((dir) => {

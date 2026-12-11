@@ -151,7 +151,11 @@ function showHint() {
 }
 
 // 调试用：按住 ctrl + cmd 再按 .
-hs.hotkey.bind(["ctrl", "cmd"], ".", showHint)
+const debugHotkey = hs.hotkey.bind(["ctrl", "cmd"], ".", showHint)
+
+// 强引用常驻热键及回调，避免 Hammerspoon 2 的 JSManagedValue 被 JSCore GC 回收
+globalThis.__hsRefs = globalThis.__hsRefs || []
+globalThis.__hsRefs.push(debugHotkey, forceRime, showHint)
 
 // 导出给调试 / 测试用（正常使用只依赖上面的热键和事件回调）
 module.exports = { closeHint, showHint }
