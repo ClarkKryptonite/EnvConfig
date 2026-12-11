@@ -12,7 +12,8 @@ return {
 		ft = "lua",
 		opts = {
 			library = {
-				{ path = "${3rd}/luv/library", words = { "vim%.uv" } },
+				-- 直接常驻加载 luv 类型，避免切到含 vim.uv 的文件时才动态推送配置导致诊断闪烁
+				{ path = "${3rd}/luv/library" },
 			},
 		},
 	},
@@ -40,6 +41,7 @@ return {
 			"mason-org/mason.nvim",
 			"neovim/nvim-lspconfig",
 			"hrsh7th/cmp-nvim-lsp",
+			"folke/lazydev.nvim",
 		},
 		config = function()
 			-- 行内诊断（Neovim 0.12 默认 virtual_text=false）
@@ -50,7 +52,26 @@ return {
 			})
 
 			-- 全局诊断快捷键（Neovim 0.11+ 已废弃 goto_prev/goto_next，改用 vim.diagnostic.jump）
-			vim.keymap.set("n", "<leader>e", vim.diagnostic.open_float, { desc = "诊断: 查看当前行详情" })
+			-- <leader>e 支持开关：再按一次直接关闭；内容过长时按 <C-w>w 可切入浮窗滚动，按 q / <Esc> 退出
+			local diag_float_win = nil
+			vim.keymap.set("n", "<leader>e", function()
+				if diag_float_win and vim.api.nvim_win_is_valid(diag_float_win) then
+					vim.api.nvim_win_close(diag_float_win, true)
+					diag_float_win = nil
+					return
+				end
+				local bufnr, winid = vim.diagnostic.open_float()
+				diag_float_win = winid
+				if bufnr and winid then
+					for _, key in ipairs({ "q", "<Esc>" }) do
+						vim.keymap.set("n", key, function()
+							if vim.api.nvim_win_is_valid(winid) then
+								vim.api.nvim_win_close(winid, true)
+							end
+						end, { buffer = bufnr, nowait = true, desc = "关闭诊断浮窗" })
+					end
+				end
+			end, { desc = "诊断: 打开/关闭浮窗" })
 			vim.keymap.set("n", "[d", function()
 				vim.diagnostic.jump({ count = -1, float = true })
 			end, { desc = "诊断: 上一条" })
@@ -62,6 +83,17 @@ return {
 			-- 把 nvim-cmp 的 capabilities 传给所有 server，不覆盖各 server 自带的 on_attach
 			vim.lsp.config("*", {
 				capabilities = require("cmp_nvim_lsp").default_capabilities(),
+			})
+
+			-- 预先声明全局 vim，避免 lua_ls 首次扫描新打开的 buffer 时短暂误报 Undefined global 'vim'
+			vim.lsp.config("lua_ls", {
+				settings = {
+					Lua = {
+						diagnostics = {
+							globals = { "vim" },
+						},
+					},
+				},
 			})
 
 			-- Mason 里的 stylua 是给 conform.nvim 用的，但 nvim-lspconfig 也有 `stylua --lsp` 配置，
