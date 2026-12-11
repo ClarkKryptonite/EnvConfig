@@ -47,7 +47,7 @@ proxy_on() {
     echo "Terminal Proxy: ON"
 }
 
-# 尚未设置代理时才探测 7890（若 ~/.zshenv 已导出则直接跳过，避免重复 fork nc）
+# 尚未设置代理时才探测 7890（若父环境已导出则直接跳过，避免重复 fork nc）
 if [[ -z "${http_proxy:-}" ]]; then
     proxy_on >/dev/null 2>&1
 fi

@@ -141,9 +141,6 @@ function y() {
 # fuck oh-my-zsh rewrite diff at ~/.oh-my-zsh/lib/theme-and-appearance.zsh
 unfunction diff 2>/dev/null
 
-# 复用轻量无 UI 核心环境（包含开发 PATH、代理开关、mise、PATH 去重及 ~/.zshrc.local）
-[ -f ~/.zshrc.agent ] && source ~/.zshrc.agent
-
 # *** test load module time end ***
 # zprof
 # --- test load module time end ---
