@@ -70,6 +70,7 @@ let appListeners = []
 let currentSourceIDValue = "com.apple.keylayout.ABC"
 let addWatcherOverride = null
 let onAlertShow = null
+let onCanvasShow = null
 
 function reset() {
 	hotkeys = []
@@ -88,6 +89,7 @@ function reset() {
 	currentSourceIDValue = "com.apple.keylayout.ABC"
 	addWatcherOverride = null
 	onAlertShow = null
+	onCanvasShow = null
 }
 
 function sameMods(a, b) {
@@ -221,6 +223,10 @@ const hs = {
 					this.behaviorName = name
 					return this
 				},
+				behaviorList(names) {
+					this.behaviorListValue = [...names]
+					return this
+				},
 				clickActivating(flag) {
 					this.clickActivatingValue = flag
 					return this
@@ -232,6 +238,7 @@ const hs = {
 				show() {
 					this.shown = true
 					canvases.push(this)
+					if (onCanvasShow) onCanvasShow(this)
 					return this
 				},
 				destroy() {
@@ -347,6 +354,14 @@ function lastAlert() {
 	return alerts[alerts.length - 1]
 }
 
+function lastCanvas() {
+	return canvases[canvases.length - 1]
+}
+
+function canvasText(canvas) {
+	return canvas && canvas.elements[1] ? canvas.elements[1].text : ""
+}
+
 function clearCache() {
 	for (const file of [
 		"init.js",
@@ -376,36 +391,48 @@ function scenarioRealConfig() {
 
 	eq(init.conflicts, [], "没有检测到冲突")
 	eq(
-		hotkeys.filter((hotkey) => sameMods(hotkey.mods, ["alt"]) && hotkey.key === "c").length,
+		hotkeys.filter((hotkey) => sameMods(hotkey.mods, ["alt"]) && hotkey.key === "i").length,
 		1,
-		"option+c 只有一个绑定（前缀序列）",
+		"option+i 只有一个绑定（前缀序列）",
 	)
-	ok(findHotkey("c") !== undefined, "option+c 已绑定")
+	ok(findHotkey("i") !== undefined, "option+i 已绑定")
 
-	// option+c 应进入前缀模式，而不是启动单键应用
-	pressHotkey("c")
+	// option+i 应进入前缀模式，使用可覆盖全屏窗口的 canvas 浮层提示
+	pressHotkey("i")
+	const prefixCanvas = lastCanvas()
+	eq(alerts.length, 0, "前缀提示不再使用 hs.ui.alert")
 	ok(
-		(alerts[0] || {}).message &&
-			alerts[0].message.includes("Prefix Key: C"),
-		"按 option+c 显示前缀提示（未触发单键应用）",
+		canvasText(prefixCanvas).includes("Prefix Key: I"),
+		"按 option+i 显示前缀提示（未触发单键应用）",
 	)
+	eq(canvasText(prefixCanvas).split("\n")[1], "", "前缀提示标题与热键列表之间空一行")
+	ok(!canvasText(prefixCanvas).includes("\u2800"), "前缀提示不再使用 U+2800 填充")
+	eq(prefixCanvas.levelName, "screenSaver", "前缀提示层级为 screenSaver")
+	eq(
+		prefixCanvas.behaviorListValue,
+		["canJoinAllSpaces", "fullScreenAuxiliary"],
+		"前缀提示支持所有 Space 与原生全屏窗口覆盖",
+	)
+	eq(prefixCanvas.clickActivatingValue, false, "前缀提示不激活 Hammerspoon")
+	eq(prefixCanvas.ignoreMouseEventsValue, true, "前缀提示不拦截鼠标")
 	eq(launched, [], "进入前缀模式时不启动应用")
 
-	// 第二键 l -> CLion（当前配置里 c 下的 c 已注释）
-	eq(keyDown(37), hs.eventtap.consume, "前缀模式下按 l 被消费")
-	eq(launched, ["com.jetbrains.CLion"], "option+c+l 启动 CLion")
+	// 第二键 c -> CLion
+	eq(keyDown(8), hs.eventtap.consume, "前缀模式下按 c 被消费")
+	eq(launched, ["com.jetbrains.CLion"], "option+i+c 启动 CLion")
+	ok(prefixCanvas.destroyed, "触发应用后前缀提示立即销毁")
 
 	advance(100)
-	ok(findHotkey("c") && findHotkey("c").enabled, "退出前缀模式后 option+c 恢复启用")
+	ok(findHotkey("i") && findHotkey("i").enabled, "退出前缀模式后 option+i 恢复启用")
 
-	// option+h 前缀仍正常
-	pressHotkey("h")
+	// option+i+o -> DevEco
+	pressHotkey("i")
 	ok(
-		lastAlert().message.includes("Prefix Key: H"),
-		"按 option+h 显示前缀提示",
+		canvasText(lastCanvas()).includes("Prefix Key: I"),
+		"再次按 option+i 显示前缀提示",
 	)
 	keyDown(31) // o
-	eq(launched.slice(-1), ["com.huawei.devecostudio.ds"], "option+h+o 启动 DevEco")
+	eq(launched.slice(-1), ["com.huawei.devecostudio.ds"], "option+i+o 启动 DevEco")
 	advance(100)
 	optionUp()
 	advance(100)
@@ -479,11 +506,24 @@ function scenarioConflict() {
 	ok(text.includes("com.example.single-c"), "提示包含单键应用 bundleID")
 	ok(text.includes("C -> c, l"), "提示包含前缀第二键")
 	ok(text.includes("Nothing fires"), "提示说明冲突期间不触发")
-	eq(canvas.levelName, "floating", "冲突提示浮在普通窗口之上")
-	eq(canvas.behaviorName, "canJoinAllSpaces", "冲突提示跟随所有 Space")
+	eq(canvas.levelName, "screenSaver", "冲突提示层级为 screenSaver")
+	eq(
+		canvas.behaviorListValue,
+		["canJoinAllSpaces", "fullScreenAuxiliary"],
+		"冲突提示跟随所有 Space 并支持覆盖全屏窗口",
+	)
 	eq(canvas.clickActivatingValue, false, "点击提示不激活 Hammerspoon")
 	eq(canvas.ignoreMouseEventsValue, true, "冲突提示不拦截鼠标")
-	eq(canvas.elements[0].fillColor, "#1C1C1E", "冲突提示有深色背景")
+	eq(
+		canvas.elements[0].fillColor,
+		{ red: 0.115, green: 0.115, blue: 0.125, alpha: 1 },
+		"冲突提示有不透明深灰背景",
+	)
+	eq(canvas.elements[0].action, "strokeAndFill", "卡片同时绘制填充与高光描边")
+	eq(canvas.elements[0].strokeColor, { white: 1, alpha: 0.18 }, "卡片带极细浅色高光边")
+	eq(canvas.elements[0].strokeWidth, 0.5, "高光描边为 0.5pt（Retina 1px 细边）")
+	eq(canvas.elements[0].withShadow, true, "卡片带外侧柔和阴影")
+	eq(canvas.elements[0].roundedRectRadii, 14, "提示卡片使用适中圆角")
 	eq(launched, [], "冲突时不启动任何应用")
 
 	// 松开按键后提示立即消失
@@ -517,7 +557,7 @@ function scenarioConflict() {
 	// 非冲突前缀不受影响
 	pressHotkey("h")
 	ok(
-		alerts[alerts.length - 1].message.includes("Prefix Key: H"),
+		canvasText(lastCanvas()).includes("Prefix Key: H"),
 		"option+h 仍进入前缀模式",
 	)
 	keyUp(4) // 松开首次 h
@@ -629,14 +669,14 @@ function scenarioPrefixEdgeCases() {
 	eq(launched.slice(-1), ["com.example.clion"], "option+c 长按后再按 l 启动 CLion")
 	advance(100)
 
-	// 竞态 1：alert.show() 期间松开 option 且未收到 flagsChanged，应立刻退出并关闭提示
-	onAlertShow = () => {
+	// 竞态 1：canvas.show() 期间松开 option 且未收到 flagsChanged，应立刻退出并关闭提示
+	onCanvasShow = () => {
 		currentModifiers = []
 	}
 	pressHotkey("c")
-	onAlertShow = null
-	ok(lastAlert().closed, "alert.show() 期间松开 option 时提示立刻关闭")
-	eq(watchers.length, 0, "alert.show() 期间松开 option 时监听已停止")
+	onCanvasShow = null
+	ok(lastCanvas().destroyed, "canvas.show() 期间松开 option 时提示立刻关闭")
+	eq(watchers.length, 0, "canvas.show() 期间松开 option 时监听已停止")
 	advance(100)
 	ok(findHotkey("c").enabled, "竞态退出后快捷键恢复启用")
 
@@ -755,24 +795,29 @@ function scenarioFixedIme() {
 	currentModifiers = ["ctrl", "cmd"]
 	fixedIme.showHint()
 	ok(
-		lastAlert().message.includes("com.apple.finder"),
+		canvasText(lastCanvas()).includes("com.apple.finder"),
 		"focusedWindow 为空时回退到 frontmost() 显示 BundleID",
 	)
-	ok(!lastAlert().closed, "按住 ctrl+cmd 时提示保持打开")
+	eq(
+		lastCanvas().behaviorListValue,
+		["canJoinAllSpaces", "fullScreenAuxiliary"],
+		"fixed-ime 提示支持覆盖全屏窗口",
+	)
+	ok(!lastCanvas().destroyed, "按住 ctrl+cmd 时提示保持打开")
 	currentModifiers = []
 	for (const tap of [...watchers]) {
 		tap.callback({ code: eventTypes.flagsChanged })
 	}
-	ok(lastAlert().closed, "松开修饰键后提示关闭")
+	ok(lastCanvas().destroyed, "松开修饰键后提示关闭")
 
-	// alert.show() 期间松开修饰键，应立刻关闭且清理 watcher
+	// canvas.show() 期间松开修饰键，应立刻关闭且清理 watcher
 	currentModifiers = ["ctrl", "cmd"]
-	onAlertShow = () => {
+	onCanvasShow = () => {
 		currentModifiers = []
 	}
 	fixedIme.showHint()
-	onAlertShow = null
-	ok(lastAlert().closed, "alert.show() 期间松开 ctrl+cmd 时提示立刻关闭")
+	onCanvasShow = null
+	ok(lastCanvas().destroyed, "canvas.show() 期间松开 ctrl+cmd 时提示立刻关闭")
 	eq(watchers.length, 0, "竞态关闭后不残留 flagsChanged 监听")
 
 	// addWatcher 失败时退化为 3 秒短提示，不滞留 30 秒
@@ -780,9 +825,10 @@ function scenarioFixedIme() {
 	addWatcherOverride = () => null
 	fixedIme.showHint()
 	addWatcherOverride = null
-	eq(lastAlert().durationValue, 3, "监听不可用时提示时长降级为 3 秒")
+	const fallbackCanvas = lastCanvas()
+	ok(!fallbackCanvas.destroyed, "监听不可用时先显示降级提示")
 	advance(3000)
-	ok(lastAlert().closed, "3 秒后自动关闭降级提示")
+	ok(fallbackCanvas.destroyed, "3 秒后自动关闭降级提示")
 }
 
 // ------------------------------- 运行 -------------------------------

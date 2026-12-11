@@ -6,7 +6,7 @@
 // 这里把冲突找出来，由 init.js 把该键改绑成「冲突提示」：
 // 按下时显示冲突详情（红字），松开按键即消失，两个绑定都不触发。
 //
-// 提示用 hs.canvas 而不是 hs.ui.alert：alert 没有设置文字颜色的接口。
+// 提示复用 hint.showOverlay（hs.canvas），支持自定义文字颜色并可覆盖全屏窗口。
 // -----------------------------------------------------------------------
 
 const hint = require("../hint.js")
@@ -16,12 +16,6 @@ const CONFLICT_SECONDS = 5
 
 // 红字；canvas 的 textColor 直接接受十六进制颜色
 const CONFLICT_COLOR = "#FF3B30"
-
-// 提示框内边距、Menlo 13 的行高与字宽（与 hint.js 的字体保持一致；
-// Menlo 13 实际行高约 16px，留出余量避免 clip 裁切最后一行底部）
-const PADDING = 20
-const LINE_HEIGHT = 18
-const CHAR_WIDTH = 7.83
 
 // 返回 [{ key, bundleID, entries }]：
 //   key      前缀键（保留配置里的原始写法，用于提示）
@@ -62,33 +56,15 @@ function format(info) {
 	return lines.join("\n")
 }
 
-function canvasFrame(text) {
-	const lines = text.split("\n")
-	const width = Math.ceil(Math.max(...lines.map((line) => line.length)) * CHAR_WIDTH) + PADDING * 2
-	const height = lines.length * LINE_HEIGHT + PADDING * 2
-	const screen = (hs.screen.main() || {}).frame || { x: 0, y: 0, w: width, h: height }
-	return {
-		x: Math.round(screen.x + (screen.w - width) / 2),
-		y: Math.round(screen.y + (screen.h - height) / 2),
-		w: width,
-		h: height,
-	}
-}
-
 // 当前显示的冲突提示：连续按不同冲突键时先关掉旧的，避免提示叠加
-let activeCanvas = null
-let closeTimer = null
+let activeOverlay = null
 
 function close() {
-	if (closeTimer) {
-		closeTimer.stop()
-		closeTimer = null
-	}
-	if (!activeCanvas) return
-	const canvas = activeCanvas
-	activeCanvas = null
+	if (!activeOverlay) return
+	const overlay = activeOverlay
+	activeOverlay = null
 	try {
-		canvas.destroy()
+		overlay.close()
 	} catch (error) {
 		console.error("toggle-app: 关闭冲突提示失败: " + error)
 	}
@@ -97,45 +73,13 @@ function close() {
 function show(info) {
 	close()
 	const text = format(info)
-	const frame = canvasFrame(text)
-	let canvas = null
 	try {
-		canvas = hs.canvas.create(frame)
-		canvas.appendElements([
-			{
-				type: "rectangle",
-				frame: { x: 0, y: 0, w: frame.w, h: frame.h },
-				fillColor: "#1C1C1E",
-				roundedRectRadii: 12,
-			},
-			{
-				type: "text",
-				frame: { x: PADDING, y: PADDING, w: frame.w - PADDING * 2, h: frame.h - PADDING * 2 },
-				text,
-				textFont: "Menlo",
-				textSize: 13,
-				textColor: CONFLICT_COLOR,
-				textAlignment: "left",
-				textLineBreak: "clip",
-			},
-		])
-		canvas
-			.level("floating")
-			.behavior("canJoinAllSpaces")
-			.clickActivating(false)
-			.ignoreMouseEvents(true)
-			.show()
-		activeCanvas = canvas
-		closeTimer = hs.timer.doAfter(CONFLICT_SECONDS, close)
+		activeOverlay = hint.showOverlay(text, {
+			textColor: CONFLICT_COLOR,
+			duration: CONFLICT_SECONDS,
+		})
 	} catch (error) {
-		if (canvas) {
-			try {
-				canvas.destroy()
-			} catch (destroyError) {
-				console.error("toggle-app: 清理冲突提示失败: " + destroyError)
-			}
-		}
-		activeCanvas = null
+		activeOverlay = null
 		console.error("toggle-app: 显示冲突提示失败: " + error)
 	}
 }

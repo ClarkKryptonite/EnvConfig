@@ -88,12 +88,12 @@ function hintText() {
 		label,
 		value === null || value === undefined ? "(未知)" : fitValue(value, valueWidth),
 	])
-	// 值右对齐：每行长度完全相同（标签左对齐、值右边缘对齐），不需要 U+2800 填充
+	// 值右对齐：每行长度完全相同（标签左对齐、值右边缘对齐）
 	const width = Math.max(...values.map(([, value]) => value.length))
 	const lines = values.map(
 		([label, value]) => label.padEnd(labelWidth) + " " + value.padStart(width)
 	)
-	return hint.formatHint(lines)
+	return lines.join("\n")
 }
 
 function modsHeld() {
@@ -131,7 +131,7 @@ function showHint() {
 	// 修饰键监听不可用时改用短时长提示，避免弹窗滞留 30 秒
 	const duration = tapReady ? HINT_SECONDS : 3
 	try {
-		hintAlert = hs.ui.alert(hintText()).font(hint.HINT_FONT).duration(duration).show()
+		hintAlert = hint.showOverlay(hintText(), { duration })
 	} catch (error) {
 		console.log("input-method: 显示提示失败: " + error)
 		closeHint()

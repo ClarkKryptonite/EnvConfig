@@ -59,12 +59,13 @@ function create(options) {
 		const keys = Object.keys(entries).filter((key) => key !== "*")
 		const keyWidth = Math.max(1, ...keys.map((key) => key.length))
 		const lines = ["Prefix Key: " + prefix.toUpperCase()]
+		if (keys.length > 0 || entries["*"]) lines.push("")
 		keys.forEach((key) => lines.push(key.padEnd(keyWidth) + ": " + entries[key]))
 		if (entries["*"]) lines.push("*".padEnd(keyWidth) + ": " + entries["*"])
 		// 第一行标题在整块提示里居中，下面的按键列表保持左对齐
 		const width = Math.max(...lines.map((line) => line.length))
 		lines[0] = hint.centerLine(lines[0], width)
-		return hint.formatHint(lines)
+		return lines.join("\n")
 	}
 
 	function pauseHotkeys(flag) {
@@ -244,7 +245,7 @@ function create(options) {
 
 		closeHint()
 		try {
-			state.hint = hs.ui.alert(hintText(prefix)).font(hint.HINT_FONT).duration(HINT_SECONDS).show()
+			state.hint = hint.showOverlay(hintText(prefix), { duration: HINT_SECONDS })
 		} catch (error) {
 			trace("提示窗口失败: " + error)
 		}
