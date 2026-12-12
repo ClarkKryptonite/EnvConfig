@@ -29,6 +29,8 @@ FILES=(
   "config/gh/config.yml:.config/gh/config.yml"
   "config/rime/default.custom.yaml:Library/Rime/default.custom.yaml"
   "config/rime/squirrel.custom.yaml:Library/Rime/squirrel.custom.yaml"
+  "config/clash-verge/Script.js:Library/Application Support/io.github.clash-verge-rev.clash-verge-rev/profiles/Script.js"
+  "config/clash-verge/Merge.yaml:Library/Application Support/io.github.clash-verge-rev.clash-verge-rev/profiles/Merge.yaml"
   "homebrew/com.dotfiles.brew-sync.plist:Library/LaunchAgents/com.dotfiles.brew-sync.plist"
 )
 

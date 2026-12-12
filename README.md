@@ -1,6 +1,6 @@
 # Dotfiles
 
-个人核心配置文件仓库，通过软链接方式映射到 `~/`、`~/.config/` 与 `~/Library/Rime/` 目录。
+个人核心配置文件仓库，通过软链接方式映射到 `~/`、`~/.config/`、`~/Library/Rime/` 与 `~/Library/Application Support/` 等目录。
 
 ## 目录结构
 
@@ -19,7 +19,8 @@
     ├── mise/         # mise/config.toml
     ├── karabiner/    # karabiner/karabiner.json（排除 automatic_backups）
     ├── gh/           # gh/config.yml（排除含凭据的 hosts.yml）
-    └── rime/         # Rime/鼠须管个人配置（default.custom.yaml, squirrel.custom.yaml）
+    ├── rime/         # Rime/鼠须管个人配置（default.custom.yaml, squirrel.custom.yaml）
+    └── clash-verge/  # Clash Verge Rev 全局扩展脚本（Script.js）与全局扩展配置（Merge.yaml）
 ```
 
 ## 快速使用

@@ -1,0 +1,56 @@
+# Profile Enhancement Merge Template for Clash Verge
+
+# 连接与延迟体验优化
+unified-delay: true
+tcp-concurrent: true
+find-process-mode: strict
+
+# 状态持久化
+profile:
+  store-selected: true
+  store-fake-ip: true
+
+# Geo 数据库自动更新（配合 Script.js 中的 GEOSITE/GEOIP 规则）
+geodata-mode: true
+geo-auto-update: true
+geo-update-interval: 24
+
+# 域名嗅探（防止 TUN 或直连 IP 请求绕过域名分流规则）
+sniffer:
+  enable: true
+  force-dns-mapping: true
+  parse-pure-ip: true
+  sniff:
+    HTTP:
+      ports: [80, 8080-8880]
+      override-destination: true
+    TLS:
+      ports: [443, 8443]
+    QUIC:
+      ports: [443, 8443]
+  skip-domain:
+    - "Mijia Cloud"
+    - "+.push.apple.com"
+
+# DNS（启用系统 /etc/hosts，确保 Docker Desktop / Charles 等本地域名正常解析）
+dns:
+  use-system-hosts: true
+
+# 分流规则（仅保留不依赖 Script.js 策略组名的纯 DIRECT/REJECT 前置规则）
+rules:
+  # Apple 静态资源 / 系统更新 / iCloud 直连（账号与支付域名在 Script.js 中走美国地区）
+  - DOMAIN,updates.cdn-apple.com,DIRECT
+  - DOMAIN-SUFFIX,mzstatic.com,DIRECT
+  - DOMAIN-SUFFIX,icloud.com,DIRECT
+
+  # 指定直连域名
+  - DOMAIN-SUFFIX,lizhi.io,DIRECT
+  - DOMAIN-SUFFIX,download-cdn.jetbrains.com,DIRECT
+  - DOMAIN-SUFFIX,local-website.com,DIRECT
+  - DOMAIN-SUFFIX,mob.com,DIRECT
+  - DOMAIN-SUFFIX,zztfly.com,DIRECT
+
+  # 指定拦截域名
+  - DOMAIN-SUFFIX,effirst.com,REJECT
+  - DOMAIN-SUFFIX,ucdl.com.cn,REJECT
+  - DOMAIN-SUFFIX,atest.com.cn,REJECT
