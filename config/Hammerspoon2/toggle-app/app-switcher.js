@@ -67,18 +67,26 @@ function appWindows(app) {
 	return windows
 }
 
-// 聚焦某个窗口：还原最小化状态，再激活应用并聚焦
-// 注意：不要先 unhide 再 activate——隐藏应用刚取消隐藏时 macOS 会忽略紧随其后的
-// activate；hs2 的 activate(true) 本身就会取消隐藏
-// 不要用 HSWindow.focus()：它会在 300ms 后补一次 becomeMain 来防 macOS 抢回
-// 主窗口；如果应用在这之前被隐藏了，那次 becomeMain 会让 macOS 把整个应用
-// un-hide（「用了一下又冒出来，焦点还在别处」）。改成等价的立即操作——
-// activate + becomeMain + raise，没有延迟任务，隐藏就能立刻生效。
+// 仅接受标准窗口，过滤掉 Chrome 全屏顶部栏等非标准辅助窗口（AXMain 不可写）
+function standardWindow(win) {
+	return win && win.isStandard ? win : null
+}
+
+// 聚焦某个窗口：还原最小化状态，先设主窗口再把应用提到前台
+// 注意：
+// - 先 becomeMain 再 setFrontmost(false)，与 HSWindow.focus() 一致：
+//   避免 app.activate(true) 内部先对非标准 focusedWindow 调 becomeMain（报 AXError -25205），
+//   也避免 activate(true) 拉起当前 Space 全部窗口导致无法跨到全屏窗口所在的 Space。
+// - 不要先 unhide 再激活——隐藏应用刚取消隐藏时 macOS 会忽略紧随其后的激活；
+//   setFrontmost(false) 本身会取消隐藏。
+// - 不要用 HSWindow.focus()：它会在 300ms 后补一次 becomeMain 来防 macOS 抢回
+//   主窗口；如果应用在这之前被隐藏了，那次 becomeMain 会让 macOS 把整个应用
+//   un-hide（「用了一下又冒出来，焦点还在别处」）。
 function focusAppWindow(app, win) {
 	if (!win) return
 	if (win.isMinimized) win.unminimize()
-	app.activate(true)
 	win.becomeMain()
+	app.setFrontmost(false)
 	lastFocused = { bundleID: app.bundleID, time: Date.now() }
 	// 同一应用内切换窗口时，焦点设置有时不会改变叠放顺序，raise 兜底
 	win.raise()
@@ -112,7 +120,10 @@ function toggle(bundleID) {
 	// 用 isFront 而不是 app.isActive：连按两次时第二次可能赶在 isActive 更新之前，
 	// 那样会被当成「还在后台」再聚焦一遍，等于按了没反应。
 	if (!isFront(app)) {
-		const target = (windows.length > 1 && app.focusedWindow) || app.mainWindow || windows[0]
+		const target =
+			(windows.length > 1 && standardWindow(app.focusedWindow)) ||
+			standardWindow(app.mainWindow) ||
+			windows[0]
 		if (target) {
 			focusAppWindow(app, target)
 		} else {

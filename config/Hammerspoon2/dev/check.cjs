@@ -708,9 +708,14 @@ function makeMockApp(bundleID, windows = []) {
 		focusedWindow: windows[0] || null,
 		mainWindow: windows[0] || null,
 		activatedCount: 0,
+		setFrontmostArgs: [],
 		hiddenCount: 0,
 		activate() {
 			this.activatedCount++
+		},
+		setFrontmost(allWindows) {
+			this.activatedCount++
+			this.setFrontmostArgs.push(allWindows)
 		},
 		hide() {
 			this.hiddenCount++
@@ -787,6 +792,39 @@ function scenarioAppSwitcher() {
 	appNoWin.focusedWindow = null
 	appSwitcher.toggle("com.example.nowin")
 	eq(launched.slice(-1), ["com.example.nowin"], "allWindows 为 null 时安全回退到 launchOrFocus")
+
+	// 聚焦顺序：先 becomeMain，再 setFrontmost(false)，再 raise（不调 activate）
+	const order = []
+	const winOrder = makeMockWindow(10)
+	const origBecomeMain = winOrder.becomeMain.bind(winOrder)
+	const origRaise = winOrder.raise.bind(winOrder)
+	winOrder.becomeMain = () => {
+		order.push("becomeMain")
+		origBecomeMain()
+	}
+	winOrder.raise = () => {
+		order.push("raise")
+		origRaise()
+	}
+	const appOrder = makeMockApp("com.example.order", [winOrder])
+	const origSetFrontmost = appOrder.setFrontmost.bind(appOrder)
+	appOrder.setFrontmost = (allWindows) => {
+		order.push("setFrontmost:" + String(allWindows))
+		origSetFrontmost(allWindows)
+	}
+	appSwitcher.toggle("com.example.order")
+	eq(order, ["becomeMain", "setFrontmost:false", "raise"], "按 becomeMain -> setFrontmost(false) -> raise 顺序聚焦")
+
+	// 后台应用 focusedWindow 为非标准辅助窗口时，跳过并回退到标准窗口
+	const auxWin = makeMockWindow(20, { isStandard: false })
+	const stdWin1 = makeMockWindow(21)
+	const stdWin2 = makeMockWindow(22)
+	const appAux = makeMockApp("com.example.aux", [auxWin, stdWin1, stdWin2])
+	appAux.focusedWindow = auxWin
+	appAux.mainWindow = stdWin1
+	appSwitcher.toggle("com.example.aux")
+	eq(auxWin.becomeMainCount, 0, "不对非标准辅助窗口调用 becomeMain")
+	eq(stdWin1.becomeMainCount, 1, "focusedWindow 非标准时回退到标准 mainWindow")
 }
 
 function scenarioFixedIme() {
