@@ -138,6 +138,16 @@ function untrackedWindowMenuItems(app, windows) {
 		if (candidates.length <= windows.length) return []
 
 		const knownTitles = windows.map((win) => win.title || "")
+		// 若菜单末尾段没有任何一项匹配已知窗口（或带 ✓ 标记），说明不是标准窗口列表
+		const hasKnownWindow =
+			windows.length === 0 ||
+			candidates.some((item) => {
+				if (item.attributeValue("AXMenuItemMarkChar") === "✓") return true
+				const title = item.attributeValue("AXTitle")
+				return knownTitles.some((winTitle) => menuTitleMatchesWindow(title, winTitle))
+			})
+		if (!hasKnownWindow) return []
+
 		return candidates.filter((item) => {
 			if (item.attributeValue("AXMenuItemMarkChar") === "✓") return false
 			const title = item.attributeValue("AXTitle")
