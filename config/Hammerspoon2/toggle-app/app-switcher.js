@@ -72,19 +72,96 @@ function standardWindow(win) {
 	return win && win.isStandard ? win : null
 }
 
-// 聚焦某个窗口：还原最小化状态，先设主窗口再把应用提到前台
-// 注意：
-// - 先 becomeMain 再 setFrontmost(false)，与 HSWindow.focus() 一致：
-//   避免 app.activate(true) 内部先对非标准 focusedWindow 调 becomeMain（报 AXError -25205），
-//   也避免 activate(true) 拉起当前 Space 全部窗口导致无法跨到全屏窗口所在的 Space。
-// - 不要先 unhide 再激活——隐藏应用刚取消隐藏时 macOS 会忽略紧随其后的激活；
-//   setFrontmost(false) 本身会取消隐藏。
-// - 不要用 HSWindow.focus()：它会在 300ms 后补一次 becomeMain 来防 macOS 抢回
-//   主窗口；如果应用在这之前被隐藏了，那次 becomeMain 会让 macOS 把整个应用
-//   un-hide（「用了一下又冒出来，焦点还在别处」）。
-function focusAppWindow(app, win) {
+// 窗口是否位于非当前 Space（例如全屏 Space 或其它桌面）
+function isOnOtherSpace(win) {
+	const spaces = win && win.spaces
+	if (!Array.isArray(spaces) || spaces.length === 0) return false
+	return !spaces.some((space) => space && space.isCurrent)
+}
+
+// 匹配菜单标题与窗口标题：支持 Chrome 去掉应用后缀、iTerm2 追加快捷键后缀，
+// 以及长标题被菜单用「…」中间省略的情况
+function menuTitleMatchesWindow(menuTitle, winTitle) {
+	if (!menuTitle || !winTitle) return false
+	if (menuTitle === winTitle) return true
+	if (winTitle.startsWith(menuTitle) || menuTitle.startsWith(winTitle)) return true
+	if (!menuTitle.includes("…")) return false
+
+	const parts = menuTitle.split("…").filter(Boolean)
+	if (parts.length === 0) return false
+	let pos = 0
+	for (const part of parts) {
+		const found = winTitle.indexOf(part, pos)
+		if (found === -1) return false
+		pos = found + part.length
+	}
+	return true
+}
+
+// 读取应用「Window / 窗口」菜单末尾的窗口项，补盲 Hammerspoon WindowStore
+// 因 macOS AX 限制而尚未追踪到的跨 Space / 全屏窗口。
+// 仅在菜单窗口数大于已知标准窗口数时返回未追踪项，正常情况返回空数组。
+function untrackedWindowMenuItems(app, windows) {
+	if (!app || typeof app.axElement !== "function") return []
+	try {
+		const appAx = app.axElement()
+		const menuBar = appAx && appAx.attributeValue("AXMenuBar")
+		const menus = (menuBar && menuBar.attributeValue("AXChildren")) || []
+		const winMenu = menus.find((menu) => {
+			const title = menu && menu.attributeValue("AXTitle")
+			return title === "Window" || title === "窗口"
+		})
+		const subMenus = (winMenu && winMenu.attributeValue("AXChildren")) || []
+		const subMenu = subMenus[0]
+		const items = (subMenu && subMenu.attributeValue("AXChildren")) || []
+
+		let lastSep = -1
+		for (let i = 0; i < items.length; i++) {
+			const item = items[i]
+			const title = item && item.attributeValue("AXTitle")
+			const enabled = item && item.attributeValue("AXEnabled")
+			if (!title && !enabled) lastSep = i
+		}
+		if (lastSep === -1) return []
+
+		const candidates = items.slice(lastSep + 1).filter((item) => {
+			if (!item) return false
+			const title = item.attributeValue("AXTitle")
+			if (!title) return false
+			if (!item.attributeValue("AXEnabled")) return false
+			if (item.attributeValue("AXMenuItemCmdChar")) return false
+			const children = item.attributeValue("AXChildren")
+			if (Array.isArray(children) && children.length > 0) return false
+			return true
+		})
+
+		if (candidates.length <= windows.length) return []
+
+		const knownTitles = windows.map((win) => win.title || "")
+		return candidates.filter((item) => {
+			if (item.attributeValue("AXMenuItemMarkChar") === "✓") return false
+			const title = item.attributeValue("AXTitle")
+			return !knownTitles.some((winTitle) => menuTitleMatchesWindow(title, winTitle))
+		})
+	} catch (_) {
+		return []
+	}
+}
+
+// 聚焦某个窗口：还原最小化状态后聚焦
+// - 多窗口轮切或目标窗口在全屏/其它 Space 时：使用 HSWindow.focus()（底层走 SkyLight
+//   wid 级激活 + 300ms 防抢回），跨全屏 Space 双向切换更稳；且多窗口不会触发 hide()，
+//   不存在隐藏后被 300ms 延迟回调 un-hide 的问题。
+// - 单窗口且在当前 Space 时：使用 becomeMain -> setFrontmost(false) -> raise，
+//   无延迟任务，隐藏能立刻生效且不会触发 app.activate(true) 的 AXError -25205。
+function focusAppWindow(app, win, useNativeFocus = false) {
 	if (!win) return
 	if (win.isMinimized) win.unminimize()
+	if (useNativeFocus && typeof win.focus === "function") {
+		win.focus()
+		lastFocused = { bundleID: app.bundleID, time: Date.now() }
+		return
+	}
 	win.becomeMain()
 	app.setFrontmost(false)
 	lastFocused = { bundleID: app.bundleID, time: Date.now() }
@@ -92,15 +169,27 @@ function focusAppWindow(app, win) {
 	win.raise()
 }
 
-// 规则 3：当前窗口在稳定顺序中的下一个窗口（到末尾后回到第一个）
-function nextWindow(windows) {
-	const current = hs.window.focusedWindow()
+// 通过 Window 菜单项原生切换到尚未被 WindowStore 追踪的全屏/跨 Space 窗口
+function focusMenuWindow(app, item) {
+	if (!item) return
+	try {
+		item.performAction("AXPress")
+	} catch (_) {}
+	app.setFrontmost(false)
+	lastFocused = { bundleID: app.bundleID, time: Date.now() }
+}
+
+// 规则 3：当前窗口在稳定顺序中的下一个目标（到末尾后回到第一个）
+// 若 focusedWindow() 返回非标准辅助窗（如 Chrome 全屏顶部栏），回退到 mainWindow
+function nextTarget(app, windows, targets) {
+	const current =
+		standardWindow(hs.window.focusedWindow()) || standardWindow(app.mainWindow)
 	let index = 0
 	if (current) {
 		const found = windows.findIndex((win) => win.id === current.id)
 		if (found !== -1) index = found + 1
 	}
-	return windows[index % windows.length]
+	return targets[index % targets.length]
 }
 
 function toggle(bundleID) {
@@ -125,7 +214,9 @@ function toggle(bundleID) {
 			standardWindow(app.mainWindow) ||
 			windows[0]
 		if (target) {
-			focusAppWindow(app, target)
+			const useNativeFocus =
+				windows.length > 1 || Boolean(target.isFullscreen) || isOnOtherSpace(target)
+			focusAppWindow(app, target, useNativeFocus)
 		} else {
 			// 运行中但没有任何窗口：重新激活，让应用按需新建窗口
 			lastFocused = null
@@ -134,19 +225,31 @@ function toggle(bundleID) {
 		return
 	}
 
+	const untrackedItems = untrackedWindowMenuItems(app, windows)
+	const targets = windows
+		.map((win) => ({ type: "window", win }))
+		.concat(untrackedItems.map((item) => ({ type: "menu", item })))
+
 	// 2. 前台且不足两个窗口：唯一窗口被最小化时先还原聚焦，否则隐藏
-	if (windows.length === 1 && windows[0].isMinimized) {
-		focusAppWindow(app, windows[0])
+	if (targets.length === 1 && windows.length === 1 && windows[0].isMinimized) {
+		const useNativeFocus =
+			Boolean(windows[0].isFullscreen) || isOnOtherSpace(windows[0])
+		focusAppWindow(app, windows[0], useNativeFocus)
 		return
 	}
-	if (windows.length < 2) {
+	if (targets.length < 2) {
 		lastFocused = null
 		app.hide()
 		return
 	}
 
-	// 3. 前台多窗口：切到下一个窗口
-	focusAppWindow(app, nextWindow(windows))
+	// 3. 前台多窗口：切到下一个窗口（含 Window 菜单补盲的未追踪全屏/跨 Space 窗口）
+	const next = nextTarget(app, windows, targets)
+	if (next.type === "menu") {
+		focusMenuWindow(app, next.item)
+		return
+	}
+	focusAppWindow(app, next.win, true)
 }
 
 module.exports = { toggle }

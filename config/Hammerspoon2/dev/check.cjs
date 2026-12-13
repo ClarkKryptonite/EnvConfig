@@ -730,20 +730,84 @@ function makeMockApp(bundleID, windows = []) {
 function makeMockWindow(id, options = {}) {
 	return {
 		id,
+		title: options.title || "",
 		isStandard: options.isStandard !== false,
 		isMinimized: Boolean(options.isMinimized),
+		isFullscreen: Boolean(options.isFullscreen),
+		spaces: options.spaces || [],
 		unminimizedCount: 0,
+		focusCount: 0,
 		becomeMainCount: 0,
 		raiseCount: 0,
 		unminimize() {
 			this.isMinimized = false
 			this.unminimizedCount++
 		},
+		focus() {
+			this.focusCount++
+			return true
+		},
 		becomeMain() {
 			this.becomeMainCount++
 		},
 		raise() {
 			this.raiseCount++
+		},
+	}
+}
+
+function makeMockWindowMenuAx(itemSpecs, menuTitle = "Window") {
+	const makeItem = (spec) => ({
+		pressedCount: 0,
+		attributeValue(attr) {
+			if (attr === "AXTitle") return spec.title || ""
+			if (attr === "AXEnabled") return spec.enabled !== false
+			if (attr === "AXMenuItemCmdChar") return spec.cmd || null
+			if (attr === "AXMenuItemMarkChar") return spec.mark || null
+			if (attr === "AXChildren") return spec.hasSub ? [{}] : []
+			return null
+		},
+		performAction(action) {
+			if (action === "AXPress") {
+				this.pressedCount++
+				return true
+			}
+			return false
+		},
+	})
+	const sep = {
+		attributeValue(attr) {
+			if (attr === "AXTitle") return ""
+			if (attr === "AXEnabled") return false
+			return null
+		},
+	}
+	const items = [makeItem({ title: "Minimize", cmd: "M" }), sep, ...itemSpecs.map(makeItem)]
+	const subMenu = {
+		attributeValue(attr) {
+			return attr === "AXChildren" ? items : null
+		},
+	}
+	const winMenu = {
+		attributeValue(attr) {
+			if (attr === "AXTitle") return menuTitle
+			if (attr === "AXChildren") return [subMenu]
+			return null
+		},
+	}
+	const menuBar = {
+		attributeValue(attr) {
+			return attr === "AXChildren" ? [winMenu] : null
+		},
+	}
+	return {
+		items: items.slice(2),
+		axElement() {
+			return {
+				attributeValue(attr) {
+					return attr === "AXMenuBar" ? menuBar : null
+				},
+			}
 		},
 	}
 }
@@ -815,7 +879,7 @@ function scenarioAppSwitcher() {
 	appSwitcher.toggle("com.example.order")
 	eq(order, ["becomeMain", "setFrontmost:false", "raise"], "按 becomeMain -> setFrontmost(false) -> raise 顺序聚焦")
 
-	// 后台应用 focusedWindow 为非标准辅助窗口时，跳过并回退到标准窗口
+	// 后台应用 focusedWindow 为非标准辅助窗口时，跳过并回退到标准窗口（多窗口走 win.focus）
 	const auxWin = makeMockWindow(20, { isStandard: false })
 	const stdWin1 = makeMockWindow(21)
 	const stdWin2 = makeMockWindow(22)
@@ -824,7 +888,50 @@ function scenarioAppSwitcher() {
 	appAux.mainWindow = stdWin1
 	appSwitcher.toggle("com.example.aux")
 	eq(auxWin.becomeMainCount, 0, "不对非标准辅助窗口调用 becomeMain")
-	eq(stdWin1.becomeMainCount, 1, "focusedWindow 非标准时回退到标准 mainWindow")
+	eq(auxWin.focusCount, 0, "不对非标准辅助窗口调用 focus")
+	eq(stdWin1.focusCount, 1, "focusedWindow 非标准时回退到标准 mainWindow 并走 win.focus")
+
+	// 前台多窗口且 focusedWindow 为非标准辅助窗口时，回退 mainWindow 正确切到下一个窗口
+	appAux.isActive = true
+	frontmostApp = appAux
+	focusedWin = auxWin
+	appAux.mainWindow = stdWin1
+	appSwitcher.toggle("com.example.aux")
+	eq(stdWin2.focusCount, 1, "focusedWindow 非标准时回退 mainWindow 并切到下一个标准窗口")
+
+	// WindowStore 失明场景 1：仅追踪到 1 个桌面窗，但 Window 菜单有 2 个窗口（含全屏窗），不误 hide
+	const soloTracked = makeMockWindow(30, { title: "Tab A - Google Chrome - KUN" })
+	const menu1 = makeMockWindowMenuAx([
+		{ title: "Tab A", mark: "✓" },
+		{ title: "Full Screen Page" },
+	])
+	const appBlind1 = makeMockApp("com.example.blind1", [soloTracked])
+	appBlind1.axElement = menu1.axElement
+	appBlind1.isActive = true
+	frontmostApp = appBlind1
+	focusedWin = soloTracked
+	appSwitcher.toggle("com.example.blind1")
+	eq(appBlind1.hiddenCount, 0, "存在未追踪全屏窗口时，单可见窗口不误 hide")
+	eq(menu1.items[1].pressedCount, 1, "通过 Window 菜单 AXPress 切到未追踪全屏窗口")
+
+	// WindowStore 失明场景 2：追踪到 2 个桌面窗，第 3 个全屏窗在 Window 菜单里（含省略号标题匹配）
+	const dWin1 = makeMockWindow(40, { title: "First Page - Google Chrome - KUN" })
+	const dWin2 = makeMockWindow(41, {
+		title: "Okay so what's the full long title of ART, with the system settings / X - Google Chrome - KUN",
+	})
+	const menu2 = makeMockWindowMenuAx([
+		{ title: "First Page" },
+		{ title: "Okay so what's…f ART, with the system se… / X" },
+		{ title: "[功能请求] 全屏窗口" },
+	])
+	const appBlind2 = makeMockApp("com.example.blind2", [dWin1, dWin2])
+	appBlind2.axElement = menu2.axElement
+	appBlind2.isActive = true
+	frontmostApp = appBlind2
+	focusedWin = dWin2
+	appSwitcher.toggle("com.example.blind2")
+	eq(menu2.items[2].pressedCount, 1, "轮切到末尾时通过 AXPress 切到未追踪全屏窗口（带省略号标题正确排重）")
+	eq(dWin1.focusCount, 0, "不会跳过未追踪全屏窗口直接回到第一个桌面窗")
 }
 
 function scenarioFixedIme() {
