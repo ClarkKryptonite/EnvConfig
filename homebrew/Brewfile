@@ -127,6 +127,8 @@ brew "zoxide"
 brew "jundot/omlx/omlx", trusted: true
 # Intelligent cloud storage platform
 cask "adrive"
+# Command-line interface for Android app development with AI agents
+cask "android-cli"
 # Agent orchestration platform
 cask "antigravity"
 # Cloud storage service
