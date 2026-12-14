@@ -83,7 +83,7 @@ lua/
 - `<C-s>` / `<leader>ws` 保存当前文件、`<leader>wa` 保存所有文件
 - `<leader>ff` 查找文件、`<leader>fg` 全局搜索、`<leader>fb` buffer、`<leader>fh` 帮助、`<leader>fd` 诊断、`<leader>fk` 快捷键、`<leader>fr` 最近文件
 - `<leader>e` 诊断浮窗、`]d`/`[d` 上/下一条诊断
-- `gd` 定义、`gR` 引用、`K` hover、`<leader>re` 重命名、`<leader>ca` code action
+- `gd` 定义/引用（在定义处显示引用）、`K` hover、`<leader>re` 重命名、`<leader>ca` code action
 - `<leader>rc` 格式化（Normal 模式同步保存）
 - `<leader>rr`/`<leader>ro`/`<leader>rl`/`<leader>rt` 运行 HTTP 请求 / 打开结果 / 重跑 / 切换视图
 - `<leader>?` 查看当前 Buffer 快捷键（which-key）

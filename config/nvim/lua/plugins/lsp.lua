@@ -132,16 +132,93 @@ return {
 
 					vim.bo[bufnr].omnifunc = "v:lua.vim.lsp.omnifunc"
 
+					-- 判断当前光标是否位于定义位置，实现类似 IDEA Cmd+B 的定义/引用智能切换
+					local function goto_definition_or_references()
+						local clients = vim.lsp.get_clients({ bufnr = bufnr, method = "textDocument/definition" })
+						if #clients == 0 then
+							vim.lsp.buf.definition()
+							return
+						end
+
+						local win = vim.api.nvim_get_current_win()
+						local cursor = vim.api.nvim_win_get_cursor(win)
+						local cur_line = cursor[1] - 1
+						local cur_col = cursor[2]
+						local cur_uri = vim.uri.from_buf(bufnr)
+
+						local function char_to_byte(line_text, encoding, char)
+							local ok, byte = pcall(vim.str_byteindex, line_text, encoding, char, false)
+							return ok and byte or char
+						end
+
+						local function cursor_in_range(range, encoding)
+							local s = range.start
+							local e = range["end"]
+							if cur_line < s.line or cur_line > e.line then
+								return false
+							end
+							if cur_line > s.line and cur_line < e.line then
+								return true
+							end
+							local line_text = vim.api.nvim_buf_get_lines(bufnr, cur_line, cur_line + 1, false)[1] or ""
+							local start_byte = cur_line == s.line and char_to_byte(line_text, encoding, s.character) or 0
+							local end_byte = cur_line == e.line and char_to_byte(line_text, encoding, e.character) or (#line_text + 1)
+							if start_byte == end_byte then
+								return cur_col == start_byte
+							end
+							return cur_col >= start_byte and cur_col < end_byte
+						end
+
+						vim.lsp.buf_request_all(bufnr, "textDocument/definition", function(client)
+							return vim.lsp.util.make_position_params(win, client.offset_encoding)
+						end, function(results)
+							if vim.api.nvim_get_current_buf() ~= bufnr then
+								return
+							end
+							local at_definition = false
+							local all_locs = {}
+							for client_id, resp in pairs(results) do
+								local result = resp and resp.result
+								if result then
+									local locs = (result.uri or result.targetUri) and { result } or result
+									local client = vim.lsp.get_client_by_id(client_id)
+									local enc = client and client.offset_encoding or "utf-16"
+									for _, loc in ipairs(locs) do
+										table.insert(all_locs, { loc = loc, encoding = enc })
+										local uri = loc.targetUri or loc.uri
+										local range = loc.targetSelectionRange or loc.targetRange or loc.range
+										if not at_definition and uri == cur_uri and range and cursor_in_range(range, enc) then
+											at_definition = true
+										end
+									end
+								end
+							end
+
+							if at_definition then
+								vim.lsp.buf.references({ includeDeclaration = false })
+							elseif #all_locs == 0 then
+								vim.notify("No definition found", vim.log.levels.INFO)
+							elseif #all_locs == 1 then
+								vim.lsp.util.show_document(all_locs[1].loc, all_locs[1].encoding, { focus = true })
+							else
+								local qf_items = {}
+								for _, item in ipairs(all_locs) do
+									vim.list_extend(qf_items, vim.lsp.util.locations_to_items({ item.loc }, item.encoding))
+								end
+								vim.fn.setqflist({}, " ", { title = "LSP Definitions", items = qf_items })
+								vim.cmd("copen")
+							end
+						end)
+					end
+
 					map("gD", vim.lsp.buf.declaration, "LSP: 跳转到声明")
-					map("gd", vim.lsp.buf.definition, "LSP: 跳转到定义")
+					map("gd", goto_definition_or_references, "LSP: 跳转到定义或查看引用")
 					map("K", vim.lsp.buf.hover, "LSP: 悬浮文档")
 					map("gi", vim.lsp.buf.implementation, "LSP: 跳转到实现")
 					map("<C-k>", vim.lsp.buf.signature_help, "LSP: 函数签名帮助")
 					map("<leader>D", vim.lsp.buf.type_definition, "LSP: 跳转到类型定义")
 					map("<leader>re", vim.lsp.buf.rename, "LSP: 重命名符号")
 					map("<leader>ca", vim.lsp.buf.code_action, "LSP: 代码操作")
-					-- 避免占用 Neovim 内置的 grn/gra/grr 前缀与 gitsigns 的 <leader>gr
-					map("gR", vim.lsp.buf.references, "LSP: 查看所有引用")
 				end,
 			})
 
