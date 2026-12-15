@@ -36,7 +36,13 @@ export NO_PROXY="$no_proxy"
 
 # 代理开关函数（大小写都设：curl 读小写，部分工具读大写）
 proxy_on() {
-    if ! command nc -z -G 1 127.0.0.1 7890 2>/dev/null; then
+    if zmodload zsh/net/tcp 2>/dev/null; then
+        if ! ztcp 127.0.0.1 7890 2>/dev/null; then
+            echo "proxy 127.0.0.1:7890 not reachable, skipped"
+            return 1
+        fi
+        ztcp -c $REPLY 2>/dev/null
+    elif ! command nc -z -G 1 127.0.0.1 7890 2>/dev/null; then
         echo "proxy 127.0.0.1:7890 not reachable, skipped"
         return 1
     fi
@@ -57,10 +63,21 @@ proxy_off() {
     echo "Terminal Proxy: OFF"
 }
 
-# mise 激活：交互式终端启用完整 hook；非交互/Agent 模式先挂 shims 再用 mise env 导出 JAVA_HOME 等环境变量
+# mise 激活：交互式终端启用完整 hook（静态缓存，二进制更新时自动刷新）；非交互/Agent 模式先挂 shims 再用 mise env 导出 JAVA_HOME 等环境变量
 if command -v mise >/dev/null 2>&1; then
     if [[ -o interactive ]]; then
-        eval "$(mise activate zsh)"
+        _mise_bin="${commands[mise]:-$(command -v mise)}"
+        _mise_cache="${XDG_CACHE_HOME:-$HOME/.cache}/mise-activate.zsh"
+        if [[ ! -r "$_mise_cache" || "$_mise_bin" -nt "$_mise_cache" ]]; then
+            command mkdir -p "${_mise_cache:h}"
+            mise activate zsh >| "$_mise_cache" 2>/dev/null
+        fi
+        if [[ -r "$_mise_cache" ]]; then
+            source "$_mise_cache"
+        else
+            eval "$(mise activate zsh)"
+        fi
+        unset _mise_bin _mise_cache
     else
         eval "$(mise activate zsh --shims)"
         eval "$(mise env -s zsh)"

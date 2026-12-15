@@ -141,6 +141,9 @@ function y() {
 # fuck oh-my-zsh rewrite diff at ~/.oh-my-zsh/lib/theme-and-appearance.zsh
 unfunction diff 2>/dev/null
 
+# 复用轻量无 UI 核心环境（放在 p10k Instant Prompt 之后加载，避免阻塞新标签页首帧渲染）
+[[ -f "$HOME/.zshrc.agent" ]] && source "$HOME/.zshrc.agent"
+
 # *** test load module time end ***
 # zprof
 # --- test load module time end ---
