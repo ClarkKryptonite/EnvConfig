@@ -135,8 +135,6 @@ cask "antigravity"
 cask "baidunetdisk"
 # Display management tool
 cask "betterdisplay"
-# Desktop client for AI models
-cask "chatbox"
 # Terminal-based AI coding assistant
 cask "claude-code"
 # OpenAI's Codex desktop app for managing coding agents
