@@ -101,15 +101,18 @@ function main(config) {
     `DOMAIN-SUFFIX,anthropic.com,${GROUPS.US}`,
     `DOMAIN-SUFFIX,claude.ai,${GROUPS.US}`,
 
-    // Google / Gemini 服务走常用地区
-    `DOMAIN-SUFFIX,gemini.google.com,${GROUPS.MAIN}`,
-    `DOMAIN-KEYWORD,alkalimapa-pa.googleapis.com,${GROUPS.MAIN}`,
-    `DOMAIN-KEYWORD,generativelanguage,${GROUPS.MAIN}`,
-    `DOMAIN-SUFFIX,googleapis.com,${GROUPS.MAIN}`,
-    `DOMAIN-SUFFIX,googleusercontent.com,${GROUPS.MAIN}`,
-    `DOMAIN-KEYWORD,recaptcha,${GROUPS.MAIN}`,
-    `DOMAIN-SUFFIX,gstatic.com,${GROUPS.MAIN}`,
-    `DOMAIN-SUFFIX,google.com,${GROUPS.MAIN}`,
+    // Google / Google AI 相关服务走香港地区
+    `DOMAIN-SUFFIX,google.com,${GROUPS.HK}`,
+    `DOMAIN-SUFFIX,googleapis.com,${GROUPS.HK}`,
+    `DOMAIN-SUFFIX,googleusercontent.com,${GROUPS.HK}`,
+    `DOMAIN-SUFFIX,gstatic.com,${GROUPS.HK}`,
+    `DOMAIN-SUFFIX,google,${GROUPS.HK}`,
+    `DOMAIN-SUFFIX,google.dev,${GROUPS.HK}`,
+    `DOMAIN-SUFFIX,withgoogle.com,${GROUPS.HK}`,
+    `DOMAIN-SUFFIX,deepmind.com,${GROUPS.HK}`,
+    `DOMAIN-SUFFIX,firebase.studio,${GROUPS.HK}`,
+    `DOMAIN-KEYWORD,generativelanguage,${GROUPS.HK}`,
+    `DOMAIN-KEYWORD,recaptcha,${GROUPS.HK}`,
   ];
 
   config.rules = [
