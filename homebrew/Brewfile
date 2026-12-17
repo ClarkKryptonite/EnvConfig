@@ -157,6 +157,8 @@ cask "font-hack-nerd-font"
 cask "gcloud-cli"
 # Web browser
 cask "google-chrome"
+# Native desktop AI assistant from Google
+cask "google-gemini"
 # Desktop automation application
 cask "hammerspoon"
 # Desktop automation, scripted in JavaScript
@@ -187,8 +189,6 @@ cask "squirrel-app"
 cask "stats"
 # Desktop client for Telegram messenger
 cask "telegram-desktop"
-# Cloud video conferencing
-cask "tencent-meeting"
 # Open-source code editor
 cask "visual-studio-code"
 # Network protocol analyzer
