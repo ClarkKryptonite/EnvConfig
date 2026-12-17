@@ -4,6 +4,7 @@ set -euo pipefail
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TARGET_HOME="${TARGET_HOME:-$HOME}"
 DRY_RUN=false
+NO_BREW="${NO_BREW:-false}"
 TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP_DIR=""
 
@@ -31,7 +32,6 @@ FILES=(
   "config/rime/squirrel.custom.yaml:Library/Rime/squirrel.custom.yaml"
   "config/clash-verge/Script.js:Library/Application Support/io.github.clash-verge-rev.clash-verge-rev/profiles/Script.js"
   "config/clash-verge/Merge.yaml:Library/Application Support/io.github.clash-verge-rev.clash-verge-rev/profiles/Merge.yaml"
-  "homebrew/com.dotfiles.brew-sync.plist:Library/LaunchAgents/com.dotfiles.brew-sync.plist"
 )
 
 usage() {
@@ -41,6 +41,7 @@ usage() {
 选项:
   --target <dir>   指定安装目标主目录（默认: \$HOME 或 \$TARGET_HOME）
   --dry-run        仅预览将要执行的操作，不做实际修改
+  --no-brew        忽略 Homebrew（不安装 Brewfile 且不链接 brew-sync.plist）
   -h, --help       显示此帮助信息
 EOF
 }
@@ -57,6 +58,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --dry-run)
       DRY_RUN=true
+      shift
+      ;;
+    --no-brew)
+      NO_BREW=true
       shift
       ;;
     -h|--help)
@@ -83,6 +88,9 @@ echo "Dotfiles 仓库: $DOTFILES_DIR"
 echo "目标主目录:    $TARGET_HOME"
 if [[ "$DRY_RUN" == true ]]; then
   echo "运行模式:      DRY-RUN（仅预览，不修改文件）"
+fi
+if [[ "$NO_BREW" == true ]]; then
+  echo "Homebrew:      已忽略（--no-brew）"
 fi
 echo "----------------------------------------"
 
@@ -186,6 +194,61 @@ for entry in "${FILES[@]}"; do
     esac
   done
 done
+
+echo "----------------------------------------"
+
+BREW_INSTALL_SCRIPT="$DOTFILES_DIR/homebrew/install.sh"
+if [[ "$NO_BREW" == true ]]; then
+  echo "[SKIP] 已忽略 Homebrew（不安装 Brewfile 且不链接 brew-sync.plist）"
+elif [[ ! -f "$BREW_INSTALL_SCRIPT" ]]; then
+  echo "[WARN] 未找到 Homebrew 安装脚本，跳过: $BREW_INSTALL_SCRIPT" >&2
+elif [[ "$DRY_RUN" == true ]]; then
+  echo "[DRY-RUN] Homebrew 步骤：正式运行时将提供以下选项："
+  echo "  1) 安装 Brewfile 并链接 brew-sync.plist"
+  echo "  2) 安装 Brewfile 但不链接 brew-sync.plist"
+  echo "  3) 不安装 Brewfile 但链接 brew-sync.plist"
+  echo "  4) 不安装且不链接"
+  echo "[DRY-RUN] 预览选项 1（安装并链接）的效果:"
+  TIMESTAMP="$TIMESTAMP" bash "$BREW_INSTALL_SCRIPT" --target "$TARGET_HOME" --dry-run
+else
+  echo "[Homebrew] 请选择 Homebrew 处理方式:"
+  echo "  1) 安装并链接（安装 Brewfile 并链接 brew-sync.plist）"
+  echo "  2) 安装但不链接（安装 Brewfile，跳过 brew-sync.plist）"
+  echo "  3) 不安装但链接（跳过 Brewfile，仅链接 brew-sync.plist）"
+  echo "  4) 不安装且不链接（全部跳过）"
+  while true; do
+    printf "  请输入选项 [1-4]（默认 1）: "
+    if ! IFS= read -r brew_choice; then
+      echo ""
+      echo "  [SKIP] 未读取到输入，默认选择 4（不安装且不链接）"
+      brew_choice="4"
+    fi
+    if [[ -z "$brew_choice" ]]; then
+      brew_choice="1"
+    fi
+    case "$brew_choice" in
+      1)
+        TIMESTAMP="$TIMESTAMP" bash "$BREW_INSTALL_SCRIPT" --target "$TARGET_HOME"
+        break
+        ;;
+      2)
+        TIMESTAMP="$TIMESTAMP" bash "$BREW_INSTALL_SCRIPT" --target "$TARGET_HOME" --no-link
+        break
+        ;;
+      3)
+        TIMESTAMP="$TIMESTAMP" bash "$BREW_INSTALL_SCRIPT" --target "$TARGET_HOME" --no-bundle
+        break
+        ;;
+      4)
+        echo "  [SKIP] 已跳过 Homebrew 安装与链接"
+        break
+        ;;
+      *)
+        echo "  无效选项，请输入 1、2、3 或 4。"
+        ;;
+    esac
+  done
+fi
 
 echo "----------------------------------------"
 

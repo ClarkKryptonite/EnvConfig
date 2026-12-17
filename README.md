@@ -10,7 +10,7 @@
 ├── zsh/              # .zshrc, .zshrc.agent（无 UI 轻量版）, .zshenv, .p10k.zsh, .zlogin, .inputrc
 ├── git/              # .gitconfig, .gittemplate
 ├── editor/           # .vimrc, .gdbinit
-├── homebrew/         # Brewfile、手动同步脚本 sync.sh 与 LaunchAgent 自动监听配置
+├── homebrew/         # Brewfile、install.sh（安装与链接）、sync.sh（导出同步）与 LaunchAgent 配置
 └── config/
     ├── nvim/         # Neovim 配置（通过 git subtree 合并完整历史）
     ├── Hammerspoon2/ # Hammerspoon 2 配置（通过 git subtree 合并完整历史）
@@ -31,10 +31,16 @@
 ~/.dotfiles/install.sh --dry-run
 ```
 
-执行安装（遇到已有同名文件或目录时交互式询问：备份 / 覆盖 / 跳过）：
+执行安装（遇到已有同名文件或目录时交互式询问：备份 / 覆盖 / 跳过；进行到 Homebrew 部分可交互选择是否安装 Brewfile 及链接同步服务）：
 
 ```bash
 ~/.dotfiles/install.sh
+```
+
+如需直接跳过 Homebrew（不安装 `Brewfile` 且不链接 `brew-sync.plist`）：
+
+```bash
+~/.dotfiles/install.sh --no-brew
 ```
 
 ## 本地私密与多机差异配置
@@ -47,7 +53,8 @@
 
 ## Homebrew 软件同步与恢复
 
-- **自动同步**：`install.sh` 会将 `homebrew/com.dotfiles.brew-sync.plist` 链接至 `~/Library/LaunchAgents/`，监听 Homebrew 目录变更（60 秒防抖），在软件安装/卸载后自动运行 `sync.sh` 更新 `homebrew/Brewfile`。首次安装后可执行以下命令立即启用：
+- **独立安装与链接**：可单独运行 `~/.dotfiles/homebrew/install.sh`（支持 `--dry-run`、`--no-bundle`、`--no-link`、`--target <dir>`）。
+- **自动同步**：选择链接 `homebrew/com.dotfiles.brew-sync.plist` 至 `~/Library/LaunchAgents/` 后，将监听 Homebrew 目录变更（60 秒防抖），在软件安装/卸载后自动运行 `sync.sh` 更新 `homebrew/Brewfile`。首次安装后可执行以下命令立即启用：
   ```bash
   launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.dotfiles.brew-sync.plist"
   ```
