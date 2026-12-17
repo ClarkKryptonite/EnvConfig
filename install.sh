@@ -252,6 +252,48 @@ fi
 
 echo "----------------------------------------"
 
+ensure_git_repo() {
+  local name="$1"
+  local repo="$2"
+  local dst="$3"
+
+  if [[ -d "$dst" ]]; then
+    echo "[SKIP] ${dst}（${name} 已存在）"
+    return 0
+  fi
+
+  if [[ "$DRY_RUN" == true ]]; then
+    echo "  [DRY-RUN] git clone --depth=1 \"$repo\" \"$dst\""
+    return 0
+  fi
+
+  if ! command -v git >/dev/null 2>&1; then
+    echo "[WARN] 未找到 git 命令，跳过安装 ${name}: $dst" >&2
+    return 1
+  fi
+
+  mkdir -p "$(dirname "$dst")"
+  echo "  [INSTALL] 正在安装 ${name} -> ${dst}"
+  if git clone --depth=1 "$repo" "$dst"; then
+    echo "  [INSTALLED] ${dst}"
+  else
+    echo "[WARN] 安装 ${name} 失败: $repo" >&2
+    return 1
+  fi
+}
+
+OMZ_DIR="$TARGET_HOME/.oh-my-zsh"
+OMZ_CUSTOM_DIR="$OMZ_DIR/custom"
+
+ensure_git_repo "Oh My Zsh" "https://github.com/ohmyzsh/ohmyzsh.git" "$OMZ_DIR" || true
+if [[ -d "$OMZ_DIR" || "$DRY_RUN" == true ]]; then
+  ensure_git_repo "Powerlevel10k" "https://github.com/romkatv/powerlevel10k.git" "$OMZ_CUSTOM_DIR/themes/powerlevel10k" || true
+  ensure_git_repo "zsh-autosuggestions" "https://github.com/zsh-users/zsh-autosuggestions.git" "$OMZ_CUSTOM_DIR/plugins/zsh-autosuggestions" || true
+  ensure_git_repo "zsh-syntax-highlighting" "https://github.com/zsh-users/zsh-syntax-highlighting.git" "$OMZ_CUSTOM_DIR/plugins/zsh-syntax-highlighting" || true
+fi
+
+echo "----------------------------------------"
+
 missing_local_hints=()
 if [[ ! -f "$TARGET_HOME/.zshrc.local" ]]; then
   missing_local_hints+=("  - 缺少 ${TARGET_HOME}/.zshrc.local（用于本机 API Key、代理、单机 PATH 等）"$'\n'"    可复制模板: cp \"$DOTFILES_DIR/zsh/.zshrc.local.example\" \"$TARGET_HOME/.zshrc.local\"")
