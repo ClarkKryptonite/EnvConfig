@@ -57,6 +57,7 @@ const prefixSequences = {
   // agent - related
   a: {
     a: "com.google.antigravity",
+    g: "com.google.GeminiMacOS",
     d: "com.deepseek.dsh",
     p: "com.yetone.magpie",
   },
