@@ -116,6 +116,7 @@ function main(config) {
   ];
 
   config.rules = [
+    "DOMAIN,local.adguard.org,DIRECT",
     ...baseRules,
     ...proxyRules,
     "GEOSITE,apple-cn,DIRECT",
@@ -124,6 +125,16 @@ function main(config) {
     "GEOIP,LAN,DIRECT,no-resolve",
     `MATCH,${GROUPS.MAIN}`,
   ];
+
+  // 放行 AdGuard 本地内容脚本接口，避免被 Clash Fake-IP 劫持
+  config.dns = config.dns || {};
+  const fakeIpFilter = Array.isArray(config.dns["fake-ip-filter"])
+    ? config.dns["fake-ip-filter"]
+    : [];
+  if (!fakeIpFilter.includes("local.adguard.org")) {
+    fakeIpFilter.push("local.adguard.org");
+  }
+  config.dns["fake-ip-filter"] = fakeIpFilter;
 
   return config;
 }

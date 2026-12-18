@@ -44,7 +44,6 @@ rules:
   - DOMAIN-SUFFIX,icloud.com,DIRECT
 
   # 指定直连域名
-  - DOMAIN,local.adguard.org,DIRECT
   - DOMAIN-SUFFIX,lizhi.io,DIRECT
   - DOMAIN-SUFFIX,download-cdn.jetbrains.com,DIRECT
   - DOMAIN-SUFFIX,local-website.com,DIRECT
