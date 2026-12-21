@@ -9,7 +9,7 @@
 ├── install.sh        # 软链接安装脚本（支持多级路径与目录级冲突备份）
 ├── zsh/              # .zshrc, .zshrc.agent（无 UI 轻量版）, .zshenv, .p10k.zsh, .zlogin, .inputrc
 ├── git/              # .gitconfig, .gittemplate
-├── editor/           # .vimrc, .gdbinit
+├── editor/           # .vimrc
 ├── homebrew/         # Brewfile、install.sh（安装与链接）、sync.sh（导出同步）与 LaunchAgent 配置
 └── config/
     ├── nvim/         # Neovim 配置（通过 git subtree 合并完整历史）

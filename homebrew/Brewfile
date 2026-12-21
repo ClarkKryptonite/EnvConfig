@@ -1,8 +1,6 @@
 tap "hammerspoon/tap"
 tap "jundot/omlx", "https://github.com/jundot/omlx", trusted: true
 tap "tw93/tap", trusted: true
-# Automatically formats Python code to conform to the PEP 8 style guide
-brew "autopep8"
 # Light UNIX download accelerator
 brew "axel"
 # Clone of cat(1) with syntax highlighting and Git integration
@@ -13,14 +11,6 @@ brew "cmake"
 brew "ruby"
 # Dependency manager for Cocoa projects
 brew "cocoapods"
-# Reimplementation of ctags(1)
-brew "ctags"
-# Multi-platform support library with a focus on asynchronous I/O
-brew "libuv"
-# Open-source, cross-platform JavaScript runtime environment
-brew "node"
-# AST-based pattern checker for JavaScript
-brew "eslint"
 # Simple, fast and user-friendly alternative to find
 brew "fd"
 # Subtitle renderer for the ASS/SSA subtitle format
@@ -31,8 +21,6 @@ brew "ffmpeg-full", link: true
 brew "fzf"
 # GNU compiler collection
 brew "gcc"
-# GNU debugger
-brew "gdb"
 # Disk usage analyzer with console interface written in Go
 brew "gdu"
 # GitHub command-line tool
@@ -45,8 +33,6 @@ brew "glow"
 brew "go"
 # Open-source build automation tool based on the Groovy and Kotlin DSL
 brew "gradle"
-# Java-based scripting language
-brew "groovy"
 # Client library for huggingface.co hub
 brew "hf"
 # User-friendly cURL replacement (command-line HTTP client)
@@ -59,12 +45,10 @@ brew "jq"
 brew "kdoctor"
 # Simple terminal UI for git commands
 brew "lazygit"
-# Powerful, lightweight programming language
-brew "lua"
+# Multi-platform support library with a focus on asynchronous I/O
+brew "libuv"
 # Just-In-Time Compiler (JIT) for the Lua programming language
 brew "luajit"
-# Package manager for the Lua programming language
-brew "luarocks"
 # Fast and simple video downloader
 brew "lux"
 # Java-based project management
@@ -81,6 +65,8 @@ brew "mysql"
 brew "neovim"
 # HTTP/2 C Library
 brew "nghttp2"
+# Open-source, cross-platform JavaScript runtime environment
+brew "node"
 # Package compiler and linker metadata toolkit
 brew "pkgconf"
 # PDF rendering library (based on the xpdf-3.0 code base)
@@ -95,8 +81,6 @@ brew "sevenzip"
 brew "smartmontools"
 # CLI to perform various operations on string
 brew "sttr"
-# Opinionated Lua code formatter
-brew "stylua"
 # User interface to the TELNET protocol
 brew "telnet"
 # Virtual Private Network (VPN) tool
@@ -143,8 +127,6 @@ cask "codex-app"
 cask "codexbar"
 # Plugin-based AI agent desktop application
 cask "deepseek-harness"
-# Menu bar manager
-cask "dimble"
 # Teamwork app by Alibaba Group
 cask "dingtalk"
 # UI toolkit for building applications for mobile, web and desktop
