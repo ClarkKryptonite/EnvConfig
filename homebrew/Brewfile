@@ -171,6 +171,8 @@ cask "squirrel-app"
 cask "stats"
 # Desktop client for Telegram messenger
 cask "telegram-desktop"
+# Menu bar manager
+cask "thaw@beta"
 # Open-source code editor
 cask "visual-studio-code"
 # Network protocol analyzer
