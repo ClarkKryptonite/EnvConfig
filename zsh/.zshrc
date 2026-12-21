@@ -78,7 +78,12 @@ HIST_STAMPS="yyyy-mm-dd"
 # Custom plugins may be added to ~/.oh-my-zsh/custom/plugins/
 # Example format: plugins=(rails git textmate ruby lighthouse)
 # Add wisely, as too many plugins slow down shell startup.
-plugins=(git z zsh-autosuggestions zsh-syntax-highlighting web-search)
+plugins=(git zsh-autosuggestions zsh-syntax-highlighting web-search)
+
+# 在 oh-my-zsh 执行 compinit 之前加入 Homebrew 补全目录
+if [[ -d "/opt/homebrew/share/zsh/site-functions" ]]; then
+  fpath=("/opt/homebrew/share/zsh/site-functions" $fpath)
+fi
 
 source $ZSH/oh-my-zsh.sh
 
@@ -143,6 +148,14 @@ unfunction diff 2>/dev/null
 
 # 复用轻量无 UI 核心环境（放在 p10k Instant Prompt 之后加载，避免阻塞新标签页首帧渲染）
 [[ -f "$HOME/.zshrc.agent" ]] && source "$HOME/.zshrc.agent"
+
+# 交互式工具集成（依赖 .zshrc.agent 注入的 Homebrew PATH）
+if command -v fzf >/dev/null 2>&1; then
+  source <(fzf --zsh)
+fi
+if command -v zoxide >/dev/null 2>&1; then
+  eval "$(zoxide init zsh)"
+fi
 
 # *** test load module time end ***
 # zprof

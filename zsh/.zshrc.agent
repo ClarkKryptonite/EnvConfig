@@ -2,25 +2,26 @@
 # 不包含 Oh-My-Zsh、Powerlevel10k、补全插件、TUI 函数及 -v 交互别名。
 
 export ANDROID_HOME="$HOME/Library/Android/sdk"
-export HOMEBREW_REPOSITORY="/opt/homebrew"
-export HOMEBREW_REPOSITORY_OPT="$HOMEBREW_REPOSITORY/opt"
+export HOMEBREW_PREFIX="/opt/homebrew"
+export HOMEBREW_CELLAR="$HOMEBREW_PREFIX/Cellar"
+export HOMEBREW_REPOSITORY="$HOMEBREW_PREFIX"
+export HOMEBREW_REPOSITORY_OPT="$HOMEBREW_PREFIX/opt"
 export HARMONY_TOOL="/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains"
 export NDK_ROOT="$ANDROID_HOME/ndk/27.0.12077973"
 
-# PATH 只做 prepend；重复项由文件末尾的 path=(${(u)path}) 统一去掉，
+# PATH 重复项由文件末尾的 path=(${(u)path}) 统一去掉，
 # 这样从已有终端再开子 shell（tmux/ssh/IDE）不会越叠越长。
-export PATH="${ANDROID_HOME}/cmdline-tools/bin:${ANDROID_HOME}/platform-tools:${ANDROID_HOME}/build-tools/36.0.0:$PATH"
-export PATH="$HOMEBREW_REPOSITORY/bin:$HOMEBREW_REPOSITORY/sbin:$PATH"
+export PATH="${ANDROID_HOME}/cmdline-tools/bin:${ANDROID_HOME}/platform-tools:${ANDROID_HOME}/build-tools/37.0.0:$PATH"
+export PATH="$HOMEBREW_PREFIX/bin:$HOMEBREW_PREFIX/sbin:$PATH"
+export PATH="$HOMEBREW_PREFIX/share/google-cloud-sdk/bin:$PATH"
 export PATH="$HOMEBREW_REPOSITORY_OPT/sqlite/bin:$PATH"
-export PATH="$HOMEBREW_REPOSITORY_OPT/openssl/bin:$PATH"
-export PATH="$HOMEBREW_REPOSITORY_OPT/maven/bin:$PATH"
 export PATH="$HOMEBREW_REPOSITORY_OPT/icu4c/bin:$PATH"
 export PATH="$HOMEBREW_REPOSITORY_OPT/icu4c/sbin:$PATH"
-export PATH="$HOMEBREW_REPOSITORY_OPT/ruby/bin:$PATH"
 export PATH="$HOME/.cargo/bin:$PATH"
 # NDK 根目录本身没有可执行文件，要用的是 toolchain 里的 clang 包装器
 export PATH="$NDK_ROOT/toolchains/llvm/prebuilt/darwin-x86_64/bin:$PATH"
-export PATH="$HARMONY_TOOL:$PATH"
+# 追加到 PATH 末尾，避免 DevEco Studio 自带的阉割版 diff 覆盖系统 /usr/bin/diff
+export PATH="$PATH:$HARMONY_TOOL"
 # 编译参数不再全局导出：全局 -I/-L 会污染所有源码编译，Rosetta/x86_64 下
 # 还会因为链到 arm64 的 zlib 失败。需要时临时开：
 #   export LDFLAGS="-L$HOMEBREW_REPOSITORY_OPT/zlib/lib"
@@ -63,21 +64,11 @@ proxy_off() {
     echo "Terminal Proxy: OFF"
 }
 
-# mise 激活：交互式终端启用完整 hook（静态缓存，二进制更新时自动刷新）；非交互/Agent 模式先挂 shims 再用 mise env 导出 JAVA_HOME 等环境变量
+# mise 激活：交互式终端启用完整 hook（不要静态缓存输出：mise activate 会把当前 PATH 快照硬编码进脚本，导致后续 PATH 修改被旧缓存覆盖）；
+# 非交互/Agent 模式先挂 shims 再用 mise env 导出 JAVA_HOME 等环境变量
 if command -v mise >/dev/null 2>&1; then
     if [[ -o interactive ]]; then
-        _mise_bin="${commands[mise]:-$(command -v mise)}"
-        _mise_cache="${XDG_CACHE_HOME:-$HOME/.cache}/mise-activate.zsh"
-        if [[ ! -r "$_mise_cache" || "$_mise_bin" -nt "$_mise_cache" ]]; then
-            command mkdir -p "${_mise_cache:h}"
-            mise activate zsh >| "$_mise_cache" 2>/dev/null
-        fi
-        if [[ -r "$_mise_cache" ]]; then
-            source "$_mise_cache"
-        else
-            eval "$(mise activate zsh)"
-        fi
-        unset _mise_bin _mise_cache
+        eval "$(mise activate zsh)"
     else
         eval "$(mise activate zsh --shims)"
         eval "$(mise env -s zsh)"
