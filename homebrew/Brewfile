@@ -1,5 +1,5 @@
 tap "hammerspoon/tap"
-tap "jundot/omlx", "https://github.com/jundot/omlx", trusted: true
+tap "incoai/tap"
 tap "tw93/tap", trusted: true
 # Light UNIX download accelerator
 brew "axel"
@@ -107,8 +107,8 @@ brew "yt-dlp"
 brew "zlib"
 # Shell extension to navigate your filesystem faster
 brew "zoxide"
-# LLM inference server optimized for Apple Silicon
-brew "jundot/omlx/omlx", trusted: true
+# Local inference engine for Apple silicon, built around the model
+brew "incoai/tap/splash", trusted: true
 # Intelligent cloud storage platform
 cask "adrive"
 # Command-line interface for Android app development with AI agents
@@ -119,8 +119,6 @@ cask "antigravity"
 cask "baidunetdisk"
 # Display management tool
 cask "betterdisplay"
-# Terminal-based AI coding assistant
-cask "claude-code"
 # OpenAI's Codex desktop app for managing coding agents
 cask "codex-app"
 # Menu bar app for tracking agentic coding limits and usage
@@ -172,7 +170,7 @@ cask "stats"
 # Desktop client for Telegram messenger
 cask "telegram-desktop"
 # Menu bar manager
-cask "thaw@beta"
+cask "thaw"
 # Open-source code editor
 cask "visual-studio-code"
 # Network protocol analyzer
