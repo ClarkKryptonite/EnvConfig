@@ -1,4 +1,4 @@
--- Markdown 专属 buffer-local 快捷键与自动开启表格模式
+-- Markdown 专属 buffer-local 快捷键初始化
 local function setup_markdown_buffer(bufnr)
 	if not vim.api.nvim_buf_is_valid(bufnr) or vim.bo[bufnr].filetype ~= "markdown" then
 		return
@@ -8,19 +8,12 @@ local function setup_markdown_buffer(bufnr)
 		vim.keymap.set(mode, lhs, rhs, { buffer = bufnr, silent = true, desc = desc })
 	end
 
-	-- 静默启用表格模式，避免每次打开 md 都 echo "Table Mode Enabled"
-	vim.api.nvim_buf_call(bufnr, function()
-		pcall(vim.cmd, "silent TableModeEnable")
-	end)
-
 	-- Normal 模式
 	buf_map("n", "<leader>tc", "<cmd>GenTocMarked<CR>", "Markdown: 生成目录 (TOC)")
 
 	-- Insert 模式功能键（仅在 markdown buffer 生效）
 	buf_map("i", ";t", "<cmd>GenTocMarked<CR>", "Markdown: 生成目录")
-	buf_map("i", ";o", "<cmd>MarkdownPreview<CR>", "Markdown: 打开预览")
-	buf_map("i", ";O", "<cmd>MarkdownPreviewStop<CR>", "Markdown: 关闭预览")
-	buf_map("i", ";p", "<cmd>call mdip#MarkdownClipboardImage()<CR><Esc><Esc>A", "Markdown: 粘贴剪贴板图片")
+	buf_map("i", ";p", "<cmd>PasteImage<CR>", "Markdown: 粘贴剪贴板图片")
 
 	-- Insert 模式快捷片段
 	buf_map("i", ";f", "<Esc>/<++><CR>:nohlsearch<CR>c4l", "Markdown: 跳到下一个占位符")
@@ -42,39 +35,27 @@ end
 
 return {
 	{
-		"iamcco/markdown-preview.nvim",
+		"MeanderingProgrammer/render-markdown.nvim",
 		ft = { "markdown" },
-		cmd = { "MarkdownPreviewToggle", "MarkdownPreview", "MarkdownPreviewStop" },
-		build = function()
-			vim.fn["mkdp#util#install"]()
-		end,
-		init = function()
-			vim.g.mkdp_filetypes = { "markdown" }
-			vim.g.mkdp_auto_close = 0
-			vim.g.mkdp_open_to_the_world = 0
-			vim.g.mkdp_theme = "light"
-		end,
-		keys = {
-			{
-				"<leader>mt",
-				function()
-					if vim.bo.filetype ~= "markdown" then
-						vim.notify("当前不是 Markdown 文件，已跳过预览", vim.log.levels.WARN, { title = "Markdown" })
-						return
-					end
-					if vim.fn.exists(":MarkdownPreviewToggle") == 2 then
-						vim.cmd("MarkdownPreviewToggle")
-					end
-				end,
-				desc = "Markdown: 切换实时预览",
-			},
+		dependencies = {
+			"nvim-treesitter/nvim-treesitter",
+			"nvim-tree/nvim-web-devicons",
 		},
+		---@module 'render-markdown'
+		---@type render.md.UserConfig
+		opts = {},
 	},
 
 	{
-		"dhruvasagar/vim-table-mode",
+		"Kicamon/markdown-table-mode.nvim",
 		ft = { "markdown" },
 		config = function()
+			require("markdown-table-mode").setup({
+				options = {
+					auto_start = true,
+				},
+			})
+
 			vim.api.nvim_create_autocmd("FileType", {
 				pattern = "markdown",
 				group = vim.api.nvim_create_augroup("MarkdownSnippet", { clear = true }),
@@ -96,7 +77,9 @@ return {
 	},
 
 	{
-		"ferrine/md-img-paste.vim",
+		"HakonHarnes/img-clip.nvim",
 		ft = { "markdown" },
+		cmd = { "PasteImage" },
+		opts = {},
 	},
 }

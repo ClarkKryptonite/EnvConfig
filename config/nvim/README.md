@@ -6,7 +6,6 @@
 
 - Neovim >= 0.11（配置使用 `vim.lsp.config` / `vim.lsp.enable`、`winborder`、原生 `gc` 注释）
 - `git`、`make`（编译 telescope-fzf-native、LuaSnip jsregexp）
-- `node`（markdown-preview.nvim 构建）
 - `tree-sitter` CLI >= 0.25（nvim-treesitter main 分支编译 parser）
 - `curl`（kulala.nvim 发送 HTTP 请求，无需 luarocks）
 - `fd`、`ripgrep`（telescope 搜索）
@@ -74,7 +73,7 @@ lua/
     completion.lua   nvim-cmp、LuaSnip、nvim-autopairs 联动
     formatting.lua   conform.nvim
     git.lua          gitsigns、diffview
-    markdown.lua     markdown-preview、vim-table-mode、vim-markdown-toc、md-img-paste
+    markdown.lua     render-markdown、markdown-table-mode、vim-markdown-toc、img-clip
     rest.lua         kulala.nvim（.http/.rest 请求客户端）
 ```
 
