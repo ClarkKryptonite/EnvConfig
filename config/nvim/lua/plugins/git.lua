@@ -49,14 +49,13 @@ return {
 					gs.reset_hunk({ vim.fn.line("."), vim.fn.line("v") })
 				end, { desc = "Git: 重置选中行" })
 				map("n", "<leader>gS", gs.stage_buffer, { desc = "Git: 暂存整个文件" })
-				map("n", "<leader>gu", gs.stage_hunk, { desc = "Git: 撤销暂存当前块 (toggle)" })
 				map("n", "<leader>gR", gs.reset_buffer, { desc = "Git: 重置整个文件" })
 				map("n", "<leader>gl", gs.preview_hunk, { desc = "Git: 预览当前块" })
 				map("n", "<leader>gd", gs.diffthis, { desc = "Git: 与暂存区 Diff" })
 				map("n", "<leader>gD", function()
 					gs.diffthis("~")
 				end, { desc = "Git: 与上一提交 Diff" })
-				map("n", "<leader>td", gs.preview_hunk_inline, { desc = "Git: 行内预览删除内容" })
+				map("n", "<leader>gp", gs.preview_hunk_inline, { desc = "Git: 行内预览删除内容" })
 
 				-- Text object
 				map({ "o", "x" }, "ih", gs.select_hunk, { desc = "Git: 选中当前变更块" })

@@ -5,8 +5,7 @@ return {
 		dependencies = { "nvim-tree/nvim-web-devicons" },
 		cmd = { "NvimTreeToggle", "NvimTreeFocus", "NvimTreeClose", "NvimTreeFindFile" },
 		keys = {
-			{ "<leader>ap", "<cmd>NvimTreeFocus<CR>", desc = "聚焦文件树" },
-			{ "<leader>ht", "<cmd>NvimTreeClose<CR>", desc = "关闭文件树" },
+			{ "<leader>at", "<cmd>NvimTreeToggle<CR>", desc = "开关文件树" },
 			{ "<leader>af", "<cmd>NvimTreeFindFile<CR>", desc = "在文件树中定位当前文件" },
 		},
 		opts = {
@@ -90,6 +89,7 @@ return {
 						current_line_only = true,
 					})
 				end,
+				mode = { "n", "x", "o" },
 				desc = "Hop: 行内向后找字符",
 			},
 			{
@@ -99,6 +99,7 @@ return {
 						direction = require("hop.hint").HintDirection.AFTER_CURSOR,
 					})
 				end,
+				mode = { "n", "x", "o" },
 				desc = "Hop: 全文向后找字符",
 			},
 			{
@@ -109,6 +110,7 @@ return {
 						current_line_only = true,
 					})
 				end,
+				mode = { "n", "x", "o" },
 				desc = "Hop: 行内向前找字符",
 			},
 			{
@@ -118,6 +120,7 @@ return {
 						direction = require("hop.hint").HintDirection.BEFORE_CURSOR,
 					})
 				end,
+				mode = { "n", "x", "o" },
 				desc = "Hop: 全文向前找字符",
 			},
 			{
@@ -129,6 +132,7 @@ return {
 						current_line_only = true,
 					})
 				end,
+				mode = { "n", "x", "o" },
 				desc = "Hop: 行内向后跳至字符前",
 			},
 			{
@@ -139,6 +143,7 @@ return {
 						hint_offset = -1,
 					})
 				end,
+				mode = { "n", "x", "o" },
 				desc = "Hop: 全文向后跳至字符前",
 			},
 			{
@@ -150,6 +155,7 @@ return {
 						current_line_only = true,
 					})
 				end,
+				mode = { "n", "x", "o" },
 				desc = "Hop: 行内向前跳至字符后",
 			},
 			{
@@ -160,6 +166,7 @@ return {
 						hint_offset = 1,
 					})
 				end,
+				mode = { "n", "x", "o" },
 				desc = "Hop: 全文向前跳至字符后",
 			},
 		},

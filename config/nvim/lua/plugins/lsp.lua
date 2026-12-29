@@ -215,7 +215,12 @@ return {
 					map("gd", goto_definition_or_references, "LSP: 跳转到定义或查看引用")
 					map("K", vim.lsp.buf.hover, "LSP: 悬浮文档")
 					map("gi", vim.lsp.buf.implementation, "LSP: 跳转到实现")
-					map("<C-k>", vim.lsp.buf.signature_help, "LSP: 函数签名帮助")
+					vim.keymap.set(
+						{ "n", "i" },
+						"<C-k>",
+						vim.lsp.buf.signature_help,
+						{ buffer = bufnr, desc = "LSP: 函数签名帮助" }
+					)
 					map("<leader>D", vim.lsp.buf.type_definition, "LSP: 跳转到类型定义")
 					map("<leader>re", vim.lsp.buf.rename, "LSP: 重命名符号")
 					map("<leader>ca", vim.lsp.buf.code_action, "LSP: 代码操作")

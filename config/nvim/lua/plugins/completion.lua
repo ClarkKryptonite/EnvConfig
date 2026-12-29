@@ -44,7 +44,7 @@ return {
 				mapping = cmp.mapping.preset.insert({
 					["<C-b>"] = cmp.mapping.scroll_docs(-4),
 					["<C-f>"] = cmp.mapping.scroll_docs(4),
-					["<C-Space>"] = cmp.mapping.complete(),
+					["<C-\\>"] = cmp.mapping.complete(),
 					["<C-e>"] = cmp.mapping.abort(),
 					-- select = false：仅确认显式选中的项，避免回车换行时误把第一项补全上屏
 					["<CR>"] = cmp.mapping.confirm({ select = false }),

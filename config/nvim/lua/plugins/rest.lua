@@ -25,6 +25,7 @@ return {
 				function()
 					require("kulala").replay()
 				end,
+				ft = { "http", "rest" },
 				desc = "HTTP: 重跑上一个请求",
 			},
 			{

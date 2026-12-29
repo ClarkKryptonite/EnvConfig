@@ -25,17 +25,17 @@ map("v", "K", function()
 	return ":m '<-2<CR>gv=gv"
 end, { expr = true, silent = true, desc = "上移选中行" })
 
+--- Visual 模式连续缩进（保持选中）
+map("v", "<", "<gv", { desc = "向左缩进并保持选中" })
+map("v", ">", ">gv", { desc = "向右缩进并保持选中" })
+
 --- 执行当前 Lua 脚本
 map("n", "<leader>ss", "<cmd>luafile %<CR>", { desc = "执行当前 Lua 文件" })
 map("n", "<leader>sw", "<cmd>w<CR><cmd>luafile %<CR>", { desc = "保存并执行当前 Lua 文件" })
 map("n", "<leader>sa", "<cmd>wa<CR><cmd>luafile %<CR>", { desc = "全部保存并执行当前 Lua 文件" })
 
---- 分屏与标签页
+--- 分屏
 map("n", "<leader>sv", "<C-w>v", { desc = "垂直分屏" })
 map("n", "<leader>sh", "<C-w>s", { desc = "水平分屏" })
 map("n", "<leader>se", "<C-w>=", { desc = "等宽分屏" })
 map("n", "<leader>sx", "<C-w>q", { desc = "关闭当前分屏" })
-map("n", "<leader>nn", "<cmd>tabnew<CR>", { desc = "新建标签页" })
-
---- 清除搜索高亮
-map("n", "<leader>hh", "<cmd>nohlsearch<CR>", { desc = "清除搜索高亮" })

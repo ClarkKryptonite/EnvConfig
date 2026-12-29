@@ -9,7 +9,7 @@ local function setup_markdown_buffer(bufnr)
 	end
 
 	-- Normal 模式
-	buf_map("n", "<leader>tc", "<cmd>GenTocMarked<CR>", "Markdown: 生成目录 (TOC)")
+	buf_map("n", "<leader>mt", "<cmd>GenTocMarked<CR>", "Markdown: 生成目录 (TOC)")
 
 	-- Insert 模式功能键（仅在 markdown buffer 生效）
 	buf_map("i", ";t", "<cmd>GenTocMarked<CR>", "Markdown: 生成目录")
