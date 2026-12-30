@@ -1,0 +1,8 @@
+#:schema https://yazi-rs.github.io/schemas/yazi.json
+
+[mgr]
+sort_by        = "extension"
+sort_dir_first = true
+sort_sensitive = true
+linemode       = "size_and_mtime"
+show_symlink   = true
