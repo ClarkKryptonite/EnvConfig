@@ -19,6 +19,7 @@ M.by_ft = {
 	cpp = { lsp = { "clangd" }, fmt = { "clang-format" } },
 	java = { lsp = { "jdtls" }, fmt = { "google-java-format" } },
 	kotlin = { lsp = { "kotlin_language_server" }, fmt = { "ktlint" } },
+	go = { lsp = { "gopls" }, fmt = { "goimports", "gofumpt" } },
 	toml = { lsp = { "tombi" } },
 	html = { lsp = { "html", "emmet_language_server" }, fmt = { "prettier" } },
 	css = { lsp = { "cssls", "emmet_language_server" }, fmt = { "prettier" } },
