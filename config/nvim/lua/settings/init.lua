@@ -24,7 +24,6 @@ set.cursorline = true
 
 -- 体验相关 --
 set.undofile = true -- 重启后仍可撤销
-set.clipboard = "unnamedplus" -- 与系统剪贴板共享（macOS 用 pbcopy/pbpaste）
 set.signcolumn = "no" -- 符号统一由下方 statuscolumn 渲染，避免重复占列
 set.updatetime = 250 -- 更快的诊断/悬浮响应
 set.timeoutlen = 300 -- 组合键等待更短

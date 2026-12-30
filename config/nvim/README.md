@@ -10,7 +10,6 @@
 - `curl`（kulala.nvim 发送 HTTP 请求，无需 luarocks）
 - `fd`、`ripgrep`（telescope 搜索）
 - Nerd Font（推荐 Hack Nerd Font Mono，已兼容 JetBrains JediTerm）
-- macOS 下 `clipboard=unnamedplus` 直接使用 pbcopy/pbpaste
 
 ## 安装
 
