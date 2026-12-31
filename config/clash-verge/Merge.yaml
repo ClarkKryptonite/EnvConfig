@@ -38,6 +38,10 @@ dns:
 
 # 分流规则（仅保留不依赖 Script.js 策略组名的纯 DIRECT/REJECT 前置规则）
 rules:
+  # 本地回环地址直连（防止 TUN 模式下误走代理导致超时或 502）
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR6,::1/128,DIRECT,no-resolve
+
   # Apple 静态资源 / 系统更新 / iCloud 直连（账号与支付域名在 Script.js 中走美国地区）
   - DOMAIN,updates.cdn-apple.com,DIRECT
   - DOMAIN-SUFFIX,mzstatic.com,DIRECT
