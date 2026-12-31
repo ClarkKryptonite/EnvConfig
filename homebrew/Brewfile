@@ -175,3 +175,5 @@ cask "thaw"
 cask "visual-studio-code"
 # Network protocol analyzer
 cask "wireshark-app"
+# AI agent for everyday office work
+cask "workbuddy-cn"

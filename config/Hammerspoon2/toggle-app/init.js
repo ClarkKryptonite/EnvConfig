@@ -59,7 +59,8 @@ const prefixSequences = {
     a: "com.google.antigravity",
     g: "com.google.GeminiMacOS",
     d: "com.deepseek.dsh",
-    p: "com.yetone.magpie",
+    m: "com.yetone.magpie",
+    w: "com.tencent.workbuddy.mac",
   },
   // c: {
   //   c: "com.ccswitch.desktop",

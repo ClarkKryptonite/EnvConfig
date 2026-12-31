@@ -48,10 +48,10 @@ return {
 					["<C-e>"] = cmp.mapping.abort(),
 					-- select = false：仅确认显式选中的项，避免回车换行时误把第一项补全上屏
 					["<CR>"] = cmp.mapping.confirm({ select = false }),
-					-- Tab / Shift-Tab：在补全菜单中切换，或在 LuaSnip 占位符间跳转
+					-- Tab：补全菜单可见时直接确认当前项（未选中则确认第一项），否则在 LuaSnip 占位符间跳转
 					["<Tab>"] = cmp.mapping(function(fallback)
 						if cmp.visible() then
-							cmp.select_next_item()
+							cmp.confirm({ select = true })
 						elseif luasnip.expand_or_locally_jumpable() then
 							luasnip.expand_or_jump()
 						else
