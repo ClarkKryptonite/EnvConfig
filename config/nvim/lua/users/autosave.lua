@@ -3,7 +3,7 @@ local M = {}
 -----------------------------------------------------------
 -- 基础配置与状态持久化
 -----------------------------------------------------------
-local state_file = vim.fn.stdpath("data") .. "/autosave_setting"
+local state_file = vim.fn.stdpath("data") .. "/autosave_enabled"
 
 local function load_state()
 	local f = io.open(state_file, "r")
@@ -12,7 +12,8 @@ local function load_state()
 		f:close()
 		return vim.trim(content or "") == "true"
 	end
-	return false
+	-- 默认开启全文本自动保存（二进制文件除外）
+	return true
 end
 
 local function save_state(value)
@@ -25,7 +26,62 @@ end
 
 vim.g.Autosave_enabled = load_state()
 local autosave_group = vim.api.nvim_create_augroup("CustomAutosave", { clear = true })
-local permanent_extensions = { "txt", "md" }
+---@type table<integer, { name: string, is_binary: boolean }>
+local binary_cache = {}
+
+local BINARY_SAMPLE_BYTES = 8192
+
+--- 判断文件头采样数据是否为二进制内容
+--- 1) 包含 NUL 字节（\0）
+--- 2) 非打印控制字符（0x01-0x08, 0x0E-0x1F，排除 \t \n \r \f）占比超过 10%
+---    （UTF-8 多字节字符均在 0x80-0xFF，不会被误判）
+---@param chunk string
+---@return boolean
+local function is_binary_content(chunk)
+	if #chunk == 0 then
+		return false
+	end
+	if chunk:find("\0", 1, true) ~= nil then
+		return true
+	end
+
+	local control_count = 0
+	for i = 1, #chunk do
+		local b = chunk:byte(i)
+		if (b >= 1 and b <= 8) or (b >= 14 and b <= 31) then
+			control_count = control_count + 1
+		end
+	end
+	return (control_count / #chunk) > 0.1
+end
+
+--- 判断指定文件/buffer 是否为二进制文件（不依赖扩展名）
+---@param bufnr integer
+---@param bufname string
+---@return boolean
+local function is_binary_buffer(bufnr, bufname)
+	if vim.bo[bufnr].binary then
+		return true
+	end
+
+	local cached = binary_cache[bufnr]
+	if cached and cached.name == bufname then
+		return cached.is_binary
+	end
+
+	local result = false
+	local ok, f = pcall(io.open, bufname, "rb")
+	if ok and f then
+		local chunk = f:read(BINARY_SAMPLE_BYTES)
+		f:close()
+		if chunk and is_binary_content(chunk) then
+			result = true
+		end
+	end
+
+	binary_cache[bufnr] = { name = bufname, is_binary = result }
+	return result
+end
 
 -----------------------------------------------------------
 -- 核心逻辑：保存判定
@@ -33,6 +89,10 @@ local permanent_extensions = { "txt", "md" }
 ---@param bufnr integer
 ---@return boolean
 local function should_save(bufnr)
+	if not vim.g.Autosave_enabled then
+		return false
+	end
+
 	if not vim.api.nvim_buf_is_valid(bufnr) then
 		return false
 	end
@@ -52,11 +112,12 @@ local function should_save(bufnr)
 		return false
 	end
 
-	local extension = vim.fn.fnamemodify(bufname, ":e")
-	local is_permanent = vim.tbl_contains(permanent_extensions, extension)
+	-- 二进制文件一律不自动保存
+	if is_binary_buffer(bufnr, bufname) then
+		return false
+	end
 
-	-- 如果全局开关开启，或者属于永久保存后缀，则允许保存
-	return vim.g.Autosave_enabled or is_permanent
+	return true
 end
 
 ---@param bufnr integer
@@ -106,6 +167,9 @@ end
 ---@param delay_ms integer
 local function debounced_save(bufnr, delay_ms)
 	cancel_pending_save(bufnr)
+	if not vim.g.Autosave_enabled then
+		return
+	end
 
 	save_timers[bufnr] = vim.defer_fn(function()
 		save_timers[bufnr] = nil
@@ -152,11 +216,20 @@ vim.api.nvim_create_autocmd("FocusLost", {
 	end,
 })
 
--- 清理已关闭 buffer 的定时器引用
+-- 清理已关闭 buffer 的定时器与缓存引用
 vim.api.nvim_create_autocmd({ "BufDelete", "BufWipeout" }, {
 	group = autosave_group,
 	callback = function(ev)
 		cancel_pending_save(ev.buf)
+		binary_cache[ev.buf] = nil
+	end,
+})
+
+-- 重新读取文件时失效二进制判定缓存
+vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile" }, {
+	group = autosave_group,
+	callback = function(ev)
+		binary_cache[ev.buf] = nil
 	end,
 })
 
@@ -168,14 +241,14 @@ vim.api.nvim_create_user_command("AutosaveToggle", function()
 	save_state(vim.g.Autosave_enabled)
 	vim.cmd.redrawstatus()
 
-	local msg = vim.g.Autosave_enabled and "自动保存：全格式模式 (ALL)"
-		or "自动保存：仅限文档模式 (TXT/MD)"
+	local msg = vim.g.Autosave_enabled and "自动保存：全文本模式 (跳过二进制文件)"
+		or "自动保存：已禁用"
 	local level = vim.g.Autosave_enabled and vim.log.levels.INFO or vim.log.levels.WARN
 	vim.notify(msg, level, { title = "Autosave" })
-end, { desc = "Toggle autosave (all files vs. txt/md only)" })
+end, { desc = "Toggle autosave (all text files / disabled)" })
 
 function M.get_status()
-	return vim.g.Autosave_enabled and "💾 AS:ALL" or "📝 AS:DOC"
+	return vim.g.Autosave_enabled and "💾 AS:TXT" or "⏸ AS:OFF"
 end
 
 return M
