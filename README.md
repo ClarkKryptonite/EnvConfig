@@ -10,6 +10,7 @@
 ├── zsh/              # .zshrc, .zshrc.agent（无 UI 轻量版）, .zshenv, .p10k.zsh, .zlogin, .inputrc
 ├── git/              # .gitconfig, .gittemplate
 ├── editor/           # .vimrc
+├── tmux/             # .tmux.conf
 ├── homebrew/         # Brewfile、install.sh（安装与链接）、sync.sh（导出同步）与 LaunchAgent 配置
 └── config/
     ├── nvim/         # Neovim 配置（通过 git subtree 合并完整历史）

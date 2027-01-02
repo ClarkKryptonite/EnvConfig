@@ -19,6 +19,7 @@ FILES=(
   "git/.gitconfig:.gitconfig"
   "git/.gittemplate:.gittemplate"
   "editor/.vimrc:.vimrc"
+  "tmux/.tmux.conf:.tmux.conf"
   "config/nvim:.config/nvim"
   "config/Hammerspoon2:.config/Hammerspoon2"
   "config/idea-vim:.config/idea-vim"
